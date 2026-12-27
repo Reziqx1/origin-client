@@ -34,7 +34,7 @@ jobs:
           cache-dependency-path: agy_ide_bridge/go.sum
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Install Android platform and NDK
         run: |
