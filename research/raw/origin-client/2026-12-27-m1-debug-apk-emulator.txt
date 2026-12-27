@@ -6,10 +6,11 @@
 - `aapt dump badging`: package `origin.dbg`, versionCode 169, versionName 2.0.9, compileSdk 37, targetSdk 37, minSdk 24, label `Origin Client Dev`, launchable `ai.antigem.MainActivity`, native-code arm64-v8a/armeabi-v7a.
 - Merged permissions included `moe.shizuku.manager.permission.API_V23` from the Shizuku library manifest (patched after this run with `tools:node="remove"`).
 
-## ADB target (emulator-5554)
+## ADB target (`emulator-5554`; properties report I2221 hardware)
 
 - Android 17, SDK 37, `ro.build.display.id=PD2352CF_EX_A_17.2.10.3.W30`, `ro.vivo.os.version=17.0`.
 - `ro.build.fingerprint=iQOO/I2221i/I2221:17/CP2A.260605.016_V000L1/261208173047:user/release-keys`.
+- `ro.kernel.qemu` empty, `ro.build.characteristics=default`, hardware `qcom`, serial `10BF3J10Z0001BX`.
 
 Commands and results:
 
@@ -34,3 +35,43 @@ Non-fatal startup log errors:
 - `BrowserExtensionManager`: `IllegalStateException: Node.js is required in the local terminal to run browser extensions` (terminal not bootstrapped).
 
 Screenshot review: onboarding rendered with placeholder icon and `Get started`; title still said "Welcome to AntiGem" from `en.json` (fixed in source after this probe; needs rebuild/reinstall).
+
+## OriginOS 7 integration probes (2026-12-27, same ADB target, no new build installed)
+
+Environment properties:
+
+```text
+ro.vivo.os.build.display.id=OriginOS 7
+ro.vivo.os.version=17.0
+ro.vivo.os.name=vos
+ro.product.brand=iQOO
+ro.product.manufacturer=vivo
+ro.product.model=I2221
+```
+
+Packages and activity resolution:
+
+```text
+pm list packages: com.vivo.abe, com.iqoo.powersaving, com.vivo.appfilter, com.vivo.imanager, com.vivo.pem, com.vivo.devicepower present; com.vivo.permissionmanager and com.iqoo.secure absent
+am start -W -a com.iqoo.powersaving.battery.high.power.jump -c android.intent.category.DEFAULT
+  -> Status: ok, topResumedActivity=com.iqoo.powersaving/.BackgroundHighUsageActivity
+  -> UI: "Background power control", "All (81)", per-app "Smart control"/"Allow background power usage"
+am start explicit com.iqoo.powersaving/.activity.ExcessivePowerManagerActivity
+  -> SecurityException: requires com.iqoo.powersaving.permission.action.openhpactivity
+am start explicit com.vivo.abe/com.vivo.applicationbehaviorengine.ui.ExcessivePowerManagerActivity
+  -> SecurityException: requires com.vivo.abe.permission.action.openhpactivity
+resolve of action com.iqoo.secure.BGSTARTUPMANAGER -> non-exported com.android.settings/com.vivo.overseas.settings.OverseasSettings$SelfStartListActivity (no data) and $SelfStartSettingsActivity (with package data)
+am start direct to those components -> SecurityException: not exported from uid 1000 (implicit action resolve failed)
+cmd package resolve-activity --brief -a android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS -d package:origin.dbg
+  -> com.android.settings/.fuelgauge.RequestIgnoreBatteryOptimizations
+cmd package resolve-activity --brief -a android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS
+  -> com.android.settings/.Settings$AppBatteryUsageActivity
+cmd package resolve-activity --brief -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:origin.dbg
+  -> com.android.settings/.applications.InstalledAppDetails
+cmd package resolve-activity --brief -a android.settings.MANAGE_APP_LONG_RUNNING_JOBS -d package:origin.dbg
+  -> com.android.settings/.Settings$LongBackgroundTasksAppActivity
+cmd package resolve-activity --brief -a android.settings.APP_NOTIFICATION_SETTINGS (raw shell check)
+  -> No activity found
+```
+
+Notes: these are shell-side availability checks, not in-app permission checks. `QUERY_ALL_PACKAGES` is declared by the app, and `RunProtection` verifies resolved packages before launch with app-details fallback.

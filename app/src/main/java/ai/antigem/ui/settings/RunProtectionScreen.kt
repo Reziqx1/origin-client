@@ -142,7 +142,7 @@ internal fun RunProtectionScreen(cardBg: Color, cardBorder: BorderStroke) {
                     )
                     if (!profile.isOriginTarget) {
                         Text(
-                            text = L.settings.runProtection.debugFallback,
+                            text = L.settings.runProtection.targetNotice,
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
                             color = ClaudeTerracotta
@@ -220,7 +220,7 @@ internal fun RunProtectionScreen(cardBg: Color, cardBorder: BorderStroke) {
                         )
                     }
                 }
-                if (profile.isVivoDevice) {
+                if (profile.isOriginTarget) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                     SearchableSetting(
                         SettingsSection.RUN_PROTECTION,

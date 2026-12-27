@@ -57,6 +57,19 @@ jobs:
           "$APKSIGNER" verify --print-certs "$APK"
           echo "APK_PATH=$APK" >> "$GITHUB_ENV"
 
+      - name: Verify debug APK manifest and scope
+        run: |
+          AAPT2="$(ls -1 "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)"
+          BADGING="$("$AAPT2" dump badging "$APK_PATH")"
+          echo "$BADGING" | grep -q "^package: name='origin.dbg'"
+          echo "$BADGING" | grep -q "targetSdkVersion:'37'"
+          echo "$BADGING" | grep -q "uses-permission: name='android.permission.ACCESS_LOCAL_NETWORK'"
+          echo "$BADGING" | grep -q "uses-permission: name='android.permission.FOREGROUND_SERVICE_SPECIAL_USE'"
+          ! echo "$BADGING" | grep -q "moe.shizuku.manager.permission.API_V23"
+          MANIFEST="$("$AAPT2" dump xmltree "$APK_PATH" --file AndroidManifest.xml)"
+          echo "$MANIFEST" | grep -q "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+          echo "$MANIFEST" | grep -q "android.permission.ACCESS_LOCAL_NETWORK"
+
       - name: Upload signed debug APK
         uses: actions/upload-artifact@v4
         with:

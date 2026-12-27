@@ -11476,7 +11476,7 @@
     "settings.runProtection.title": "Run protection",
     "settings.runProtection.subtitle": "Keep OriginOS from stopping background runs",
     "settings.runProtection.summary": "OriginOS can still stop background work. Keep notifications on and allow these settings for reliable runs.",
-    "settings.runProtection.debugFallback": "Debug fallback: OriginOS 7 target not detected; vendor controls are hidden.",
+    "settings.runProtection.targetNotice": "OriginOS 7 target not detected. Vendor controls are hidden; core features stay available for testing.",
     "settings.runProtection.readyCount": "{ready} of {total} ready",
     "settings.runProtection.notifications": "Notifications",
     "settings.runProtection.notificationsHint": "Required for the ongoing foreground-service notification",
