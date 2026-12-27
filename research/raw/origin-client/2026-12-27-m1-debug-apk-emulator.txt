@@ -1,0 +1,36 @@
+# M1 debug APK probe — 2026-12-27
+
+- **Verified** on commit `50921ff`, GitHub Actions run `52139410168` (success, 3m34s).
+- Artifact: `origin.dbg-debug-apk/originClient-debug.apk`, 71,497,221 bytes.
+- `apksigner verify --verbose --print-certs`: v2 true (v1/v3/v3.1/v3.2/v4 false); signer `CN=Android Debug`, cert SHA-256 `e130bf2597c4c328dfc56d6881f101db401f4816f4d876518eaa3ecaec0f2f14`.
+- `aapt dump badging`: package `origin.dbg`, versionCode 169, versionName 2.0.9, compileSdk 37, targetSdk 37, minSdk 24, label `Origin Client Dev`, launchable `ai.antigem.MainActivity`, native-code arm64-v8a/armeabi-v7a.
+- Merged permissions included `moe.shizuku.manager.permission.API_V23` from the Shizuku library manifest (patched after this run with `tools:node="remove"`).
+
+## ADB target (emulator-5554)
+
+- Android 17, SDK 37, `ro.build.display.id=PD2352CF_EX_A_17.2.10.3.W30`, `ro.vivo.os.version=17.0`.
+- `ro.build.fingerprint=iQOO/I2221i/I2221:17/CP2A.260605.016_V000L1/261208173047:user/release-keys`.
+
+Commands and results:
+
+```text
+adb -s emulator-5554 install -r -t originClient-debug.apk
+Success
+adb -s emulator-5554 shell am start -W -n origin.dbg/ai.antigem.MainActivity
+Status: ok
+LaunchState: COLD
+Activity: origin.dbg/ai.antigem.MainActivity
+TotalTime: 2743
+WaitTime: 2750
+adb -s emulator-5554 shell pidof origin.dbg
+23586
+dumpsys activity activities: topResumedActivity=origin.dbg/ai.antigem.MainActivity
+logcat FATAL EXCEPTION count: 0
+```
+
+Non-fatal startup log errors:
+
+- `AGY_RPC`: `ConnectException: Failed to connect to /127.0.0.1:1243` (bridge not started yet).
+- `BrowserExtensionManager`: `IllegalStateException: Node.js is required in the local terminal to run browser extensions` (terminal not bootstrapped).
+
+Screenshot review: onboarding rendered with placeholder icon and `Get started`; title still said "Welcome to AntiGem" from `en.json` (fixed in source after this probe; needs rebuild/reinstall).

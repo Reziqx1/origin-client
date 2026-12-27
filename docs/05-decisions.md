@@ -103,7 +103,7 @@ Format: ADR-lite. New decisions append at the bottom. Superseding a decision upd
 
 ## M1 implementation notes (2026-12-27)
 
-Source-level bootstrap is in place; see M1 progress in `docs/04-roadmap.md`. All app identity changes follow ADR-002 (`origin.clt`/`origin.dbg`, 10 chars with a dot; `namespace ai.antigem` retained). Dropped-feature code remains compile-only in places (Shizuku imports, netcap, mini-app classes/assets) until a build environment can verify deletion. CI workflow `.github/workflows/ci.yml` is authored and has reached the build step; dotless candidate IDs failed manifest merging, fixed to `origin.clt`/`origin.dbg`. License inventory lives in `docs/09-license-inventory.md`; publish the repository URL and source offer (OD-04) before binaries leave this machine.
+Source-level bootstrap is in place; see M1 progress in `docs/04-roadmap.md`. All app identity changes follow ADR-002 (`origin.clt`/`origin.dbg`, 10 chars with a dot; `namespace ai.antigem` retained). Dropped-feature code remains compile-only in places (Shizuku imports, netcap, mini-app classes/assets) until a build environment can verify deletion; Shizuku's manifest permission is stripped from the merged APK. CI workflow `.github/workflows/ci.yml` is green on debug build/tests/signature/artifact (run `52139410168`); dotless candidate IDs failed manifest merging and were replaced by dotted IDs. A signed debug APK installed and launched on ADB target `emulator-5554` (Android 17); physical iQOO device evidence is still pending. License inventory lives in `docs/09-license-inventory.md`; publish the repository URL and source offer (OD-04) before binaries leave this machine.
 
 ## Open decisions
 
