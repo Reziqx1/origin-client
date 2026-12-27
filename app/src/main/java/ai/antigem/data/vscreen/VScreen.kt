@@ -523,6 +523,6 @@ object VScreen {
     }
 
     /** Apps of AntiGem itself never go onto the virtual screen. */
-    fun isOwnPackage(pkg: String?): Boolean = pkg != null && (pkg.startsWith("originclnt") || pkg.startsWith("originclnd") ||
+    fun isOwnPackage(pkg: String?): Boolean = pkg != null && (pkg.startsWith("origin.clt") || pkg.startsWith("origin.dbg") ||
         (::appContext.isInitialized && pkg.startsWith(appContext.packageName)))
 }

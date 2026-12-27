@@ -1,4 +1,4 @@
-package originclnd.app
+package origin.clt.app
 
 import ai.antigem.data.receiver.TermuxSystemReceiver as CoreSystemReceiver
 

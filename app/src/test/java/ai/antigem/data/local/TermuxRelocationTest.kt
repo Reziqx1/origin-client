@@ -73,16 +73,16 @@ class TermuxRelocationTest {
             "am broadcast -a com.termux.app.reload_style com.termux\n" +
             "am broadcast -n com.termux/com.termux.app.TermuxOpenReceiver\n"
         assertEquals(
-            "am startservice -a originclnt.service_wake_lock originclnt/originclnt.app.TermuxService\n" +
-                "am broadcast -a originclnt.app.reload_style originclnt\n" +
-                "am broadcast -n originclnt/originclnt.app.TermuxOpenReceiver\n",
-            String(TermuxRelocation.rewrite(text.toByteArray(), "originclnt"))
+            "am startservice -a origin.clt.service_wake_lock origin.clt/origin.clt.app.TermuxService\n" +
+                "am broadcast -a origin.clt.app.reload_style origin.clt\n" +
+                "am broadcast -n origin.clt/origin.clt.app.TermuxOpenReceiver\n",
+            String(TermuxRelocation.rewrite(text.toByteArray(), "origin.clt"))
         )
         assertEquals(
-            "am startservice -a originclnd.service_wake_lock originclnd/originclnd.app.TermuxService\n" +
-                "am broadcast -a originclnd.app.reload_style originclnd\n" +
-                "am broadcast -n originclnd/originclnd.app.TermuxOpenReceiver\n",
-            String(TermuxRelocation.rewrite(text.toByteArray(), "originclnd"))
+            "am startservice -a origin.dbg.service_wake_lock origin.dbg/origin.dbg.app.TermuxService\n" +
+                "am broadcast -a origin.dbg.app.reload_style origin.dbg\n" +
+                "am broadcast -n origin.dbg/origin.dbg.app.TermuxOpenReceiver\n",
+            String(TermuxRelocation.rewrite(text.toByteArray(), "origin.dbg"))
         )
     }
 

@@ -101,7 +101,7 @@ object LocalEnvironmentManager {
 
     fun rootfsPage(mirror: RootfsMirror): String = if (useHuggingFace(mirror)) HUGGINGFACE_ROOTFS_PAGE else GITHUB_ROOTFS_PAGE
 
-    private const val NOTIFICATION_CHANNEL_ID = "originclnt_bootstrap_install"
+    private const val NOTIFICATION_CHANNEL_ID = "origin.clt_bootstrap_install"
     private const val NOTIFICATION_ID = 4096
     @Volatile
     private var lastNotificationTime = 0L

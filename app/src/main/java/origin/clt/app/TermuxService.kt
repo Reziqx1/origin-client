@@ -1,4 +1,4 @@
-package originclnt.app
+package origin.clt.app
 
 import ai.antigem.data.service.AntiGemService
 

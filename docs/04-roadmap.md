@@ -24,7 +24,7 @@ Milestones are gates, not dates. Each one ends with something testable on the iQ
 **Progress 2026-12-27 (source-level; not yet built or device-tested):**
 
 - Imported AntiGem v2.0.9 (`dad91faa`) with pinned `termux-am` / `termux-terminal-emulator` submodules.
-- New identity: `originclnt` release / `originclnd` debug, "Origin Client" labels, own placeholder splash/icon, new local ports (1240/1241/8770; debug 1242/1243/8771), no `sharedUserId`; `namespace ai.antigem` kept per ADR-002.
+- New identity: `origin.clt` release / `origin.dbg` debug, "Origin Client" labels, own placeholder splash/icon, new local ports (1240/1241/8770; debug 1242/1243/8771), no `sharedUserId`; `namespace ai.antigem` kept per ADR-002. Dotless IDs were rejected by manifest merger; dotted 10-character IDs used instead.
 - Dropped v1 features disabled/removed: voice/Jarvis, mini-app runtime, Network Interceptor VPN capture, accessibility service, device admin, Shizuku/ADB Connect; manifest permissions and components removed; UI/routes gated or removed. Remaining compile-only code and legacy assets/dependencies (Shizuku libs, netcap source, mini-app assets) need build-verified cleanup.
 - Python removed: 18 tracked `.py` scripts deleted; release/backup/Python-dependent scripts rewritten in shell (Node only in legacy `docs/chat_fixes/phase0/gen_dsh.sh`). Backup/restore host self-test passed.
 - Build config: `targetSdk = 37`, `compileSdk = 37`, `compileSdkMinor = 1`, NDK `27.1.12297006`, FGS `specialUse` with explicit subtype.

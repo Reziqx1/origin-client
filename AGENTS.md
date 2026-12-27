@@ -2,7 +2,7 @@
 
 ## What this is
 
-Origin Client is an OriginOS-exclusive coding-agent client for vivo/iQOO. Release `applicationId`: `originclnt`; debug: `originclnd` (both exactly 10 characters, ADR-002). Working title and identity remain subject to OD-01.
+Origin Client is an OriginOS-exclusive coding-agent client for vivo/iQOO. Release `applicationId`: `origin.clt`; debug: `origin.dbg` (both exactly 10 characters with a dot, ADR-002). Working title and identity remain subject to OD-01.
 
 Target device: iQOO I2221, Android 17, OriginOS 7.
 

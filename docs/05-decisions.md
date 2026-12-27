@@ -11,9 +11,9 @@ Format: ADR-lite. New decisions append at the bottom. Superseding a decision upd
 
 ## ADR-002 — Separate identity from AntiGem
 
-**Status:** accepted
-**Decision:** New package, label, icon, authorities and deep links before any build leaves the device. Working label: Origin Client. Both the release and debug `applicationId` must be **exactly 10 characters** if we keep AntiGem's Termux relocation (verified in upstream `docs/change-package-name-and-icon.md`; byte-for-byte rewrite of `/data/data/com.termux`). The earlier placeholder `io.github.reziqx1.originclient` violates this and is withdrawn for build identities. `namespace` can stay `ai.antigem` initially.
-**Consequences:** No `ai.antigem` package or authority strings remain in our app identity. GPL notices preserved. Final `applicationId` needs OD-01 but any candidate over 10 characters requires rebuilding/renaming the Termux bootstrap (out of scope).
+**Status:** accepted; revised 2026-12-27 after CI run `52112031244` rejected dotless `applicationId` in manifest merger
+**Decision:** New package, label, icon, authorities and deep links before any build leaves the device. Working label: Origin Client. Both the release and debug `applicationId` must be **exactly 10 characters** if we keep AntiGem's Termux relocation (verified in upstream `docs/change-package-name-and-icon.md`; byte-for-byte rewrite of `/data/data/com.termux`). Android manifest merger also requires a `.` in the package name, so the IDs are `origin.clt` (release) and `origin.dbg` (debug). The earlier placeholder `io.github.reziqx1.originclient` violates the length rule, and dotless `originclnt`/`originclnd` fail manifest merging; both are withdrawn for build identities. `namespace` can stay `ai.antigem` initially.
+**Consequences:** No `ai.antigem` package or authority strings remain in our app identity. GPL notices preserved. Final `applicationId` needs OD-01 but any candidate over 10 characters requires rebuilding/renaming the Termux bootstrap (out of scope); any candidate must contain at least one dot.
 
 ## ADR-003 — OriginOS / vivo-iQOO exclusive
 
@@ -103,7 +103,7 @@ Format: ADR-lite. New decisions append at the bottom. Superseding a decision upd
 
 ## M1 implementation notes (2026-12-27)
 
-Source-level bootstrap is in place; see M1 progress in `docs/04-roadmap.md`. All app identity changes follow ADR-002 (`originclnt`/`originclnd`, 10 chars; `namespace ai.antigem` retained). Dropped-feature code remains compile-only in places (Shizuku imports, netcap, mini-app classes/assets) until a build environment can verify deletion. CI workflow `.github/workflows/ci.yml` is authored but unverified. License inventory lives in `docs/09-license-inventory.md`; publish the repository URL and source offer (OD-04) before binaries leave this machine.
+Source-level bootstrap is in place; see M1 progress in `docs/04-roadmap.md`. All app identity changes follow ADR-002 (`origin.clt`/`origin.dbg`, 10 chars with a dot; `namespace ai.antigem` retained). Dropped-feature code remains compile-only in places (Shizuku imports, netcap, mini-app classes/assets) until a build environment can verify deletion. CI workflow `.github/workflows/ci.yml` is authored and has reached the build step; dotless candidate IDs failed manifest merging, fixed to `origin.clt`/`origin.dbg`. License inventory lives in `docs/09-license-inventory.md`; publish the repository URL and source offer (OD-04) before binaries leave this machine.
 
 ## Open decisions
 

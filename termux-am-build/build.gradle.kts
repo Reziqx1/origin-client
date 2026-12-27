@@ -1,6 +1,6 @@
 // Builds am.apk, the Java code of the Linux system's `am` command, from the termux-am submodule (termux/TermuxAm, left
 // unchanged; its own build.gradle, written for AGP 8, isn't used). The one difference from Termux's build is the
-// package am sends intents as: the app's own id for each build type (originclnt release, originclnd debug). Android
+// package am sends intents as: the app's own id for each build type (origin.clt release, origin.dbg debug). Android
 // refuses com.termux for this app, which broke every Termux command that talks to the app (termux-open,
 // termux-wake-lock, termux-setup-storage, the Termux:API commands).
 // app/build.gradle.kts copies the result to assets/bin/am.apk; TermuxRelocation puts it in place of Termux's.
@@ -24,10 +24,10 @@ android {
     }
     buildTypes {
         debug {
-            buildConfigField("String", "TERMUX_PACKAGE_NAME", "\"originclnd\"")
+            buildConfigField("String", "TERMUX_PACKAGE_NAME", "\"origin.dbg\"")
         }
         release {
-            buildConfigField("String", "TERMUX_PACKAGE_NAME", "\"originclnt\"")
+            buildConfigField("String", "TERMUX_PACKAGE_NAME", "\"origin.clt\"")
         }
     }
     buildFeatures {

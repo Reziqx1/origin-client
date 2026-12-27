@@ -235,7 +235,7 @@
             android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize" />
 
         <!-- Termux shim components live in <applicationId>.app so the rewritten component names in Termux scripts
-             resolve for both originclnt release and originclnd debug. -->
+             resolve for both origin.clt release and origin.dbg debug. -->
         <!-- Termux Open Activity (termux-open / termux-open-url / xdg-open activity intent targets) -->
         <activity
             android:name="${applicationId}.app.TermuxOpenActivity"

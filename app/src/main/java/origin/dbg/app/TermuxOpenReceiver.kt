@@ -1,4 +1,4 @@
-package originclnt.app
+package origin.dbg.app
 
 import android.content.BroadcastReceiver
 import android.content.Context

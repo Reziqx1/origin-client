@@ -35,6 +35,6 @@ include(":app")
 // Keep the upstream Termux source and AntiGem's Gradle/NDK configuration in separate directories.
 include(":termux-terminal-emulator")
 project(":termux-terminal-emulator").projectDir = file("termux-terminal-emulator-build")
-// am.apk (the `am` command's Java code) from the termux-am submodule (termux/TermuxAm), built for originclnt/originclnd
+// am.apk (the `am` command's Java code) from the termux-am submodule (termux/TermuxAm), built for origin.clt/origin.dbg
 include(":termux-am")
 project(":termux-am").projectDir = file("termux-am-build")

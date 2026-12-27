@@ -4,9 +4,9 @@ OriginOS-exclusive coding-agent client for vivo/iQOO. Incremental fork of AntiGe
 
 Target device: iQOO I2221, Android 17, OriginOS 7.
 
-- Release `applicationId`: `originclnt`
-- Debug `applicationId`: `originclnd`
-- Both exactly 10 characters (ADR-002); Termux relocation depends on it.
+- Release `applicationId`: `origin.clt`
+- Debug `applicationId`: `origin.dbg`
+- Both exactly 10 characters with a dot (ADR-002); Termux relocation depends on the length.
 
 Status: docs-first scaffold plus recovered AntiGem v2.0.9 baseline. M1 fork bootstrap in progress — see [Roadmap](docs/04-roadmap.md).
 

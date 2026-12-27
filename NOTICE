@@ -23,7 +23,7 @@ pending OD-04; publish source alongside every binary distribution and update
 this notice before release.
 
 Modifications from AntiGem v2.0.9 include: new product identity and application
-IDs (originclnt release, originclnd debug), 10-character IDs, new local ports,
+IDs (origin.clt release, origin.dbg debug), 10-character IDs, new local ports,
 removal of sharedUserId, removal or disabling of voice/Jarvis, mini-app
 runtime/store, VPN Network Interceptor capture, accessibility automation,
 device admin, Shizuku and ADB Connect features and permissions, removal of

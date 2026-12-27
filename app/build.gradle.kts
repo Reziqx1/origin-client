@@ -153,7 +153,7 @@ android {
     compileSdkMinor = 1
     ndkVersion = libs.versions.androidNdk.get()
     defaultConfig {
-        applicationId = "originclnt"
+        applicationId = "origin.clt"
         minSdk = 24
         targetSdk = 37
         versionCode = appVersionCode
@@ -190,8 +190,8 @@ android {
     }
 
     // Local ports differ per app so they can all run side by side: the old com.termux build uses 1234/1235/8765,
-    // upstream AntiGem used 1236/1237/8767 and 1238/1239/8768; Origin Client release (originclnt) uses
-    // 1240/1241/8770, debug (originclnd, see androidComponents below) 1242/1243/8771.
+    // upstream AntiGem used 1236/1237/8767 and 1238/1239/8768; Origin Client release (origin.clt) uses
+    // 1240/1241/8770, debug (origin.dbg, see androidComponents below) 1242/1243/8771.
     buildTypes {
         debug {
             buildConfigField("int", "BRIDGE_PORT", "1242")
@@ -1134,10 +1134,10 @@ androidComponents {
         variant.sources.kotlin?.addGeneratedSourceDirectory(generateStrings, GenerateStringsTask::outputDir)
         variant.sources.kotlin?.addGeneratedSourceDirectory(generateSettingsIndex, GenerateSettingsIndexTask::outputDir)
 
-        // Debug builds are their own app, originclnd ("Origin Client Dev"), so they install next to the release one.
-        // Both ids (originclnt/originclnd) are exactly 10 characters like com.termux, so Termux packages rewrite
+        // Debug builds are their own app, origin.dbg ("Origin Client Dev"), so they install next to the release one.
+        // Both ids (origin.clt/origin.dbg) are exactly 10 characters like com.termux, so Termux packages rewrite
         // byte for byte (ADR-002). All ABIs use the same debug id.
-        if (variant.buildType == "debug") variant.applicationId.set("originclnd")
+        if (variant.buildType == "debug") variant.applicationId.set("origin.dbg")
 
         val amBuildType = if (variant.buildType == "release") "release" else "debug"
         val termuxAm = tasks.register<TermuxAmAssetTask>("termuxAm${variant.name.replaceFirstChar { it.uppercase() }}") {

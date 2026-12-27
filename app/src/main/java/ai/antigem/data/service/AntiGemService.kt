@@ -81,7 +81,7 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
         const val ACTION_WAKE_UNLOCK = "ai.antigem.service_wake_unlock"
         const val ACTION_STOP_SERVICE = "ai.antigem.service_stop"
 
-        /** Builds point at `<applicationId>.app.TermuxService` (originclnt release, originclnd debug). */
+        /** Builds point at `<applicationId>.app.TermuxService` (origin.clt release, origin.dbg debug). */
         private fun serviceIntent(context: Context, action: String? = null): Intent =
             Intent().setComponent(ComponentName(context.packageName, "${context.packageName}.app.TermuxService")).apply {
                 if (action != null) this.action = action

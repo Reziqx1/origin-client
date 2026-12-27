@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Debug builds (originclnd) have no sharedUserId (ADR-002). -->
+<!-- Debug builds (origin.dbg) have no sharedUserId (ADR-002). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     tools:remove="android:sharedUserId" />

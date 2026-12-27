@@ -49,7 +49,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew :app:assembleDebug :app:testDebugUnitTest --stacktrace
 
-      - name: Verify debug APK signature (originclnd)
+      - name: Verify debug APK signature (origin.dbg)
         run: |
           APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -1)"
           test -n "$APK"
@@ -60,6 +60,6 @@ jobs:
       - name: Upload signed debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: originclnd-debug-apk
+          name: origin.dbg-debug-apk
           path: ${{ env.APK_PATH }}
           if-no-files-found: error

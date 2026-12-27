@@ -9,12 +9,12 @@ import java.io.RandomAccessFile
 
 /**
  * Runs Termux packages in the Native system without proot and without rebuilding them. Termux packages are built
- * for /data/data/com.termux; this app's package names (originclnt release, originclnd debug) have the same length
+ * for /data/data/com.termux; this app's package names (origin.clt release, origin.dbg debug) have the same length
  * (10 bytes), so every
  * "com.termux" in their files can be rewritten byte for byte: nothing inside a binary moves. Termux scripts call
- * this app's actions and components by the rewritten names (originclnt.api.ACTION_API, originclnt.service_wake_lock,
- * originclnt/originclnt.app.TermuxService, ...), which the manifest declares with ${applicationId} and the
- * originclnt.app/originclnd.app wrapper classes.
+ * this app's actions and components by the rewritten names (origin.clt.api.ACTION_API, origin.clt.service_wake_lock,
+ * origin.clt/origin.clt.app.TermuxService, ...), which the manifest declares with ${applicationId} and the
+ * origin.clt.app/origin.dbg.app wrapper classes.
  *
  * - The bootstrap, a rootfs or a restored backup: [relocateTree] after it is extracted. In the home folder only paths
  *   are rewritten (pathsOnly): it holds the user's own files, where a bare "com.termux" (say `package com.termux.foo;`
@@ -28,10 +28,10 @@ object TermuxRelocation {
     const val TERMUX_PACKAGE = "com.termux"
 
     /**
-     * The release app's package name. A rootfs or backup made by it holds /data/data/originclnt paths instead of
-     * com.termux ones; a debug install (originclnd) rewrites those paths too ([relocateTree] with releasePaths).
+     * The release app's package name. A rootfs or backup made by it holds /data/data/origin.clt paths instead of
+     * com.termux ones; a debug install (origin.dbg) rewrites those paths too ([relocateTree] with releasePaths).
      */
-    private const val RELEASE_PACKAGE = "originclnt"
+    private const val RELEASE_PACKAGE = "origin.clt"
 
     /** Zip-based files keep CRCs and dex files a checksum: rewriting bytes in them would corrupt them, so they are skipped. */
     private val SKIPPED_EXTENSIONS = setOf("apk", "jar", "zip", "aar", "whl", "dex", "jmod")
