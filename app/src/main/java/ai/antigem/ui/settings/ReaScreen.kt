@@ -37,7 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ai.antigem.data.adb.AdbConnectManager
 import ai.antigem.data.rea.ReaManager
 import ai.antigem.data.rea.ReaManager.Component
 import ai.antigem.theme.QuotaGreen
@@ -60,14 +59,11 @@ fun ReaScreen(
     cardBg: Color,
     cardBorder: BorderStroke,
     onOpenGroups: () -> Unit,
-    onOpenAdbConnect: () -> Unit,
     onOpenPlugins: () -> Unit
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         ReaManager.init(context)
-        AdbConnectManager.init(context)
-        AdbConnectManager.refresh(quiet = true)
         ReaManager.refresh()
         ReaManager.checkForUpdate()
         // The terminal and other screens change things while the user is away; keep the page live
@@ -77,7 +73,6 @@ fun ReaScreen(
         }
     }
     val state by ReaManager.state.collectAsState()
-    val adb by AdbConnectManager.state.collectAsState()
     val busy = state.busy
 
     // Installs take minutes: keep the screen on while one runs (the manager also holds a wake lock)
@@ -204,15 +199,6 @@ fun ReaScreen(
 
         SearchableSetting(SettingsSection.REA, L.settings.rea.reaSkillForAgentsOptional, hint = L.settings.rea.aSkillsOnlyPluginFromThe, keywords = "plugin skill install") {
             SkillPluginCard(state, busy, cardBg, cardBorder, onOpenPlugins)
-        }
-
-        // Optional: adb to this phone, for REA's device tools
-        SearchableSetting(SettingsSection.REA, L.settings.rea.phoneAccessOptional, hint = L.settings.rea.reasPhoneToolsInstalledAppsPulling, keywords = "adb device") {
-            InfoCard(L.settings.rea.phoneAccessOptional, cardBg, cardBorder, pill = if (adb.connectedDevice != null) L.settings.rea.connected to QuotaGreen else L.common.optional to MaterialTheme.colorScheme.primary) {
-                Hint(L.settings.rea.reasPhoneToolsInstalledAppsPulling)
-                val device = adb.connectedDevice
-                if (device != null) Mono("adb connected: ${device.serial}") else OutlinedButton(onClick = onOpenAdbConnect) { Text(L.common.setUpAdbConnect) }
-            }
         }
 
         SearchableSetting(SettingsSection.REA, L.settings.rea.websitesOptional, hint = L.settings.rea.letAgentsAnalyzeWebsitesOpenIn, keywords = "browser web devtools") {

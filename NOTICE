@@ -1,0 +1,65 @@
+Origin Client
+Copyright (C) 2026 Origin Client contributors
+
+Origin Client is an incremental fork of AntiGem v2.0.9
+(https://github.com/antigem/antigem, tag v2.0.9, commit dad91faa),
+Copyright (C) AntiGem contributors.
+Licensed under the GNU General Public License, version 3 or later
+(GPL-3.0-or-later). See LICENSE for the full license text.
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option)
+any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+Source code availability
+------------------------
+The corresponding source is this repository. The public repository home is
+pending OD-04; publish source alongside every binary distribution and update
+this notice before release.
+
+Modifications from AntiGem v2.0.9 include: new product identity and application
+IDs (originclnt release, originclnd debug), 10-character IDs, new local ports,
+removal of sharedUserId, removal or disabling of voice/Jarvis, mini-app
+runtime/store, VPN Network Interceptor capture, accessibility automation,
+device admin, Shizuku and ADB Connect features and permissions, removal of
+Python scripts in favour of shell, and updated targetSdk/CI configuration.
+See the repository history for the complete modification record.
+
+Bundled third-party software
+----------------------------
+Origin Client includes or links third-party components under compatible
+licenses. The complete dependency inventory, versions and license sources are
+in docs/09-license-inventory.md. Key components:
+
+- Termux terminal-emulator (termux/termux-app, submodule commit 43317b78):
+  GPL-3.0-only, with Apache-2.0 components and noted exceptions in the
+  upstream LICENSE.md.
+- TermuxAm (termux/TermuxAm, submodule commit fdc83ef1): Apache-2.0.
+- Sora Editor 0.23.6 (Rosemoe/sora-editor): LGPL-2.1.
+- JLaTeXMath Android 0.2.0 (noties/jlatexmath-android): GPL-2.0-or-later
+  with linking exception.
+- Glibc minimal runtime bundles (app/src/abi/*/assets): LGPL-2.1-or-later.
+- Eruda 3.4.3: MIT (full license shipped at assets/eruda/LICENSE).
+- AndroidX, Jetpack Compose, Kotlin, OkHttp, Coil, Wire, Bouncy Castle,
+  jsoup, Commons Compress, XZ for Java, Shizuku API and other libraries:
+  Apache-2.0, MIT, BSD-style, Public Domain, EPL-1.0 (tests only) or
+  GPL-2.0-with-Classpath-Exception as listed in the inventory.
+- Go dependencies of agy_ide_bridge: MIT, BSD-2-Clause, BSD-3-Clause and
+  Apache-2.0 as listed in the inventory.
+- Optional runtime downloads (render bundle, Linux rootfs, LiteRT-LM native
+  library) are not part of this APK by default; their notices are listed in
+  the inventory and must be presented when downloaded/packaged.
+
+GPL/LGPL source availability
+----------------------------
+Upstream sources for copyleft components are available from their project
+pages at the pinned versions recorded in docs/09-license-inventory.md:
+termux-app, TermuxAm, jlatexmath-android, sora-editor, glibc and AntiGem.
+Origin Client's own source is available as described above. No vivo system
+fonts, shaders, wallpapers, proprietary binaries or proprietary assets are
+bundled.

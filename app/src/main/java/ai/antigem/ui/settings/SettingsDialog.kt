@@ -93,7 +93,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import android.util.Log
-import ai.antigem.data.admin.AntiGemDeviceAdminReceiver
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -250,6 +249,14 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
  */
 private val TERMUX_ONLY_SECTIONS = setOf(
     SettingsSection.TERMUX_SUPPORT, SettingsSection.TERMUX_API, SettingsSection.BACKUPS, SettingsSection.GITHUB
+)
+
+/** Dropped in v1 (ADR-008): never rendered even if a stale preference or link asks for them. */
+private val DROPPED_SECTIONS = setOf(
+    SettingsSection.AGY_VOICE, SettingsSection.JARVIS, SettingsSection.JARVIS_AGENT, SettingsSection.JARVIS_PERSONALITY,
+    SettingsSection.JARVIS_SETUP, SettingsSection.JARVIS_WAKE, SettingsSection.JARVIS_LISTEN, SettingsSection.JARVIS_VOICE,
+    SettingsSection.JARVIS_TASKS, SettingsSection.JARVIS_APPROVALS, SettingsSection.JARVIS_SCREEN, SettingsSection.JARVIS_CHAT,
+    SettingsSection.ADB_CONNECT, SettingsSection.ANDROID_AUTOMATION, SettingsSection.NETWORK_INTERCEPTOR
 )
 
 /** The Ubuntu chroot is this phone's runtime (not server mode): Termux-only pages show a notice instead. */
@@ -489,8 +496,15 @@ fun SettingsDialog(
             SettingsSection.CODEX, SettingsSection.CODEX_PAGE -> codex != null && ai.antigem.domain.model.AgentKind.CODEX in enabledAgents
             SettingsSection.DSH, SettingsSection.DSH_PAGE -> dsh != null && ai.antigem.domain.model.AgentKind.DSH in enabledAgents
             SettingsSection.LOCAL -> ai.antigem.domain.model.AgentKind.LOCAL in enabledAgents
-            SettingsSection.ANTIGRAVITY, SettingsSection.AGY_CLI, SettingsSection.AGY_CLOUD, SettingsSection.AGY_VOICE,
+            SettingsSection.ANTIGRAVITY, SettingsSection.AGY_CLI, SettingsSection.AGY_CLOUD,
             SettingsSection.MCP, SettingsSection.SKILLS_PLUGINS, SettingsSection.COMMANDS -> ai.antigem.domain.model.AgentKind.AGY in enabledAgents
+            // Dropped in v1 (ADR-008): Jarvis/voice, ADB Connect, Android Automation, Network Interceptor.
+            SettingsSection.AGY_VOICE, SettingsSection.JARVIS, SettingsSection.JARVIS_AGENT,
+            SettingsSection.JARVIS_PERSONALITY, SettingsSection.JARVIS_SETUP, SettingsSection.JARVIS_WAKE,
+            SettingsSection.JARVIS_LISTEN, SettingsSection.JARVIS_VOICE, SettingsSection.JARVIS_TASKS,
+            SettingsSection.JARVIS_APPROVALS, SettingsSection.JARVIS_SCREEN, SettingsSection.JARVIS_CHAT,
+            SettingsSection.ADB_CONNECT, SettingsSection.ANDROID_AUTOMATION,
+            SettingsSection.NETWORK_INTERCEPTOR -> false
             // Developer options and the pages in it only while they are on
             SettingsSection.DEVELOPER, SettingsSection.DIAGNOSTICS, SettingsSection.DEV_LOGS, SettingsSection.DEV_RUNTIME -> developerOn
             SettingsSection.DONATE -> ai.antigem.ui.donate.Donate.enabled
@@ -749,7 +763,8 @@ fun SettingsDialog(
                     .fillMaxSize()
                     .weight(1f),
                 label = "SettingsSectionTransition"
-            ) { section ->
+            ) { targetSection ->
+                val section = if (targetSection in DROPPED_SECTIONS) SettingsSection.MAIN else targetSection
                 // pages that use the Termux environment's tools: a notice while the Ubuntu chroot runs this phone
                 val termuxOnly = section in TERMUX_ONLY_SECTIONS && !ai.antigem.data.preferences.AuthPreferences.currentRemoteMode &&
                     ai.antigem.data.local.chroot.ChrootManager.isActiveNow()
@@ -1165,20 +1180,17 @@ fun SettingsDialog(
                     )
                     SettingsSection.X11_DESKTOP -> X11DesktopScreen(
                         cardBg = cardBg,
-                        cardBorder = cardBorder,
-                        onOpenAdbConnect = { currentSection = SettingsSection.ADB_CONNECT }
+                        cardBorder = cardBorder
                     )
                     SettingsSection.REA -> ReaScreen(
                         cardBg = cardBg,
                         cardBorder = cardBorder,
                         onOpenGroups = { currentSection = SettingsSection.REA_GROUPS },
-                        onOpenAdbConnect = { currentSection = SettingsSection.ADB_CONNECT },
                         onOpenPlugins = { currentSection = SettingsSection.WEBVIEW_EXTENSIONS }
                     )
                     SettingsSection.ANDROID_DEV -> AndroidDevScreen(
                         cardBg = cardBg,
                         cardBorder = cardBorder,
-                        onOpenAdbConnect = { currentSection = SettingsSection.ADB_CONNECT },
                         onOpenPlugins = { currentSection = SettingsSection.WEBVIEW_EXTENSIONS }
                     )
                     SettingsSection.REA_GROUPS -> ReaGroupsScreen(
@@ -1299,7 +1311,6 @@ private fun MainSettingsMenu(
         isServerOnline || isBridgeOnline -> L.settings.dialog.partial to c.warning
         else -> L.settings.dialog.offline to c.danger
     }
-    val jarvisOn by ai.antigem.data.jarvis.JarvisPreferences.enabled.state.collectAsState()
     // Project checkpoints: off / chosen projects / all git projects
     val checkpointSettings by ai.antigem.data.checkpoint.ProjectCheckpoints.settings.collectAsState()
     LaunchedEffect(Unit) { ai.antigem.data.checkpoint.ProjectCheckpoints.refreshSettings() }
@@ -1312,7 +1323,6 @@ private fun MainSettingsMenu(
         },
         if (checkpointSettings?.isOn == true) QuotaGreen else null)
     val activeMcp = mcpServers.count { it.isEnabled }
-    val deviceTools = rememberDeviceToolRows(onNavigate)
     val githubRow = rememberGitHubRow(onNavigate)
     val reaRow = rememberReaRow(onNavigate)
     val androidDevRow = rememberAndroidDevRow(onNavigate)
@@ -1415,9 +1425,7 @@ private fun MainSettingsMenu(
                 if (dsh != null && dshOn) agentRow(SettingsSection.DSH, AgentKind.DSH, dshState?.label,
                     if (dshState == ai.antigem.data.agent.dsh.DshState.READY) QuotaGreen else c.warning) else null,
                 if (localOn) row(SettingsSection.LOCAL, Icons.Outlined.Memory, ai.antigem.ui.components.LocalAccent) else null,
-                row(SettingsSection.TEAMS, Icons.Outlined.Groups, c.accentIndigo),
-                row(SettingsSection.JARVIS, Icons.Outlined.RecordVoiceOver, c.accentTeal, if (jarvisOn) L.common.on else L.common.off,
-                    if (jarvisOn) QuotaGreen else null)
+                row(SettingsSection.TEAMS, Icons.Outlined.Groups, c.accentIndigo)
             ),
             listOf(
                 row(SettingsSection.WEBVIEW_EXTENSIONS, Icons.Outlined.Extension, c.accentAlt),
@@ -1428,9 +1436,6 @@ private fun MainSettingsMenu(
                 row(SettingsSection.TERMINAL, Icons.Outlined.Terminal, c.accentIndigo,
                     if (useSshTerminal || ai.antigem.data.preferences.AuthPreferences.currentRemoteMode) "SSH" else L.settings.dialog.local),
                 githubRow,
-                deviceTools.adb,
-                deviceTools.automation,
-                row(SettingsSection.NETWORK_INTERCEPTOR, Icons.Outlined.NetworkCheck, c.accentTeal),
                 reaRow,
                 androidDevRow,
                 // Termux:API and X11, used by the Termux packages in the terminal; with the Ubuntu chroot only X11
@@ -1493,16 +1498,13 @@ private fun AntigravitySettingsMenu(
         else -> L.common.notInstalled to c.warning
     }
     val cloudOn by ai.antigem.data.agent.agy.AgyCloud.enabled.collectAsState()
-    val voiceBubbleOn by ai.antigem.data.voice.AgyVoicePreferences.bubble.collectAsState()
     SettingsRowList(
         cardBg = cardBg,
         groups = listOf(
             listOf(
                 SettingsRowItem(Icons.Outlined.Terminal, GeminiBlue, SettingsSection.AGY_CLI.title, cliValue, cliColor) { onNavigate(SettingsSection.AGY_CLI) },
                 SettingsRowItem(Icons.Outlined.Cloud, GeminiBlue, SettingsSection.AGY_CLOUD.title,
-                    if (cloudOn) L.common.on else L.common.off, if (cloudOn) QuotaGreen else null) { onNavigate(SettingsSection.AGY_CLOUD) },
-                SettingsRowItem(Icons.Outlined.HeadsetMic, GeminiBlue, SettingsSection.AGY_VOICE.title,
-                    if (voiceBubbleOn) L.settings.dialog.floatingOn else null, if (voiceBubbleOn) QuotaGreen else null) { onNavigate(SettingsSection.AGY_VOICE) }
+                    if (cloudOn) L.common.on else L.common.off, if (cloudOn) QuotaGreen else null) { onNavigate(SettingsSection.AGY_CLOUD) }
             ),
             listOf(
                 SettingsRowItem(Icons.Outlined.Hub, GeminiBlue, SettingsSection.MCP.title, mcpValue, mcpColor) { onNavigate(SettingsSection.MCP) },
@@ -1641,59 +1643,6 @@ private fun rememberAndroidDevRow(onNavigate: (SettingsSection) -> Unit): Settin
     return SettingsRowItem(Icons.Outlined.Android, c.success, SettingsSection.ANDROID_DEV.title, value, color) {
         onNavigate(SettingsSection.ANDROID_DEV)
     }
-}
-
-/** The ADB Connect and Android Automation rows of the main settings page, with their live state. */
-private class DeviceToolRows(val adb: SettingsRowItem, val automation: SettingsRowItem)
-
-@Composable
-private fun rememberDeviceToolRows(onNavigate: (SettingsSection) -> Unit): DeviceToolRows {
-    val context = LocalContext.current
-    LaunchedEffect(Unit) {
-        ai.antigem.data.adb.AdbConnectManager.init(context)
-        ai.antigem.data.adb.DeviceAccess.init(context)
-        ai.antigem.data.adb.AdbConnectManager.refresh()
-        ai.antigem.data.adb.ShizukuShell.refresh()
-    }
-    val adb by ai.antigem.data.adb.AdbConnectManager.state.collectAsState()
-    val connected = adb.connectedDevice
-    val accessMode by ai.antigem.data.adb.DeviceAccess.mode.collectAsState()
-    val shizuku by ai.antigem.data.adb.ShizukuShell.status.collectAsState()
-    val root by ai.antigem.data.adb.RootShell.state.collectAsState()
-    var automationAllowed by remember { mutableStateOf(ai.antigem.data.automation.AndroidAutomation.isServiceRunning()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            automationAllowed = ai.antigem.data.automation.AndroidAutomation.isServiceRunning()
-            delay(1000)
-        }
-    }
-    val c = ai.antigem.theme.AppColors
-    return DeviceToolRows(
-        adb = SettingsRowItem(
-            Icons.Outlined.PhonelinkSetup, c.accentTeal, SettingsSection.ADB_CONNECT.title,
-            when (accessMode) {
-                ai.antigem.data.adb.DeviceAccess.Mode.ADB -> when {
-                    connected != null -> L.settings.dialog.connected
-                    adb.adbInstalled == false -> L.common.notInstalled
-                    else -> null
-                }
-                ai.antigem.data.adb.DeviceAccess.Mode.SHIZUKU -> if (shizuku.ready) L.settings.dialog.shizuku else L.settings.dialog.shizukuNotReady
-                ai.antigem.data.adb.DeviceAccess.Mode.ROOT ->
-                    if (root.check == ai.antigem.data.adb.RootShell.Check.GRANTED) L.common.root else L.settings.dialog.rootNotGranted
-            },
-            when (accessMode) {
-                ai.antigem.data.adb.DeviceAccess.Mode.ADB ->
-                    if (connected != null) QuotaGreen else if (adb.adbInstalled == false) c.warning else null
-                ai.antigem.data.adb.DeviceAccess.Mode.SHIZUKU -> if (shizuku.ready) QuotaGreen else c.warning
-                ai.antigem.data.adb.DeviceAccess.Mode.ROOT ->
-                    if (root.check == ai.antigem.data.adb.RootShell.Check.GRANTED) QuotaGreen else c.warning
-            }
-        ) { onNavigate(SettingsSection.ADB_CONNECT) },
-        automation = SettingsRowItem(
-            Icons.Outlined.TouchApp, c.accentAlt, SettingsSection.ANDROID_AUTOMATION.title,
-            if (automationAllowed) L.common.allowed else L.common.off, if (automationAllowed) QuotaGreen else null
-        ) { onNavigate(SettingsSection.ANDROID_AUTOMATION) }
-    )
 }
 
 /**
@@ -3145,8 +3094,8 @@ private fun FloatingPillsSubScreen(
             )
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Network only while the Network Interceptor is on (Settings → Network Interceptor)
-            val netcapOn by ai.antigem.data.netcap.NetcapFeature.active.collectAsState()
+            // Network Interceptor dropped in v1 (ADR-008): no network switcher item.
+            val netcapOn = false
             val allAvailable = listOf("chat", "ide", "terminal", "browser", "notes", "files", "run", "private", "teams", "network")
                 .filter { it != "network" || netcapOn }
             val currentItems = floatingSwitcherItems.filter { it != "network" || netcapOn }.toMutableList()
@@ -4168,22 +4117,15 @@ private fun McpSubScreen(
                 it.name == spec.serverName || (bridge.isDeveloperMcpName(spec.serverName) && bridge.isDeveloperMcpName(it.name))
             }
             // the Network Interceptor preset only while it is on (Settings → Network Interceptor)
-            val netcapOn by ai.antigem.data.netcap.NetcapFeature.active.collectAsState()
+            // Mini-apps, Android Automation, Network Interceptor and Jarvis MCP presets dropped in v1 (ADR-008).
             val presets = listOfNotNull(
                 // No spec: opens the picker for an installed plugin's own MCP
                 McpPreset(L.common.customPluginMcp, L.common.pickAnInstalledPlugin, Icons.Outlined.Extension, ClaudeTerracotta, null),
                 McpPreset(L.common.pluginDeveloper, L.settings.dialog.buildTestAntigemPlugins, Icons.Outlined.DeveloperMode, GeminiPurple,
                     localSpec(bridge.DEVELOPER_MCP_NAME, "/extension_developer")),
-                McpPreset(L.common.miniAppDeveloper, L.settings.dialog.buildTestSignMiniApps, androidx.compose.material.icons.Icons.Outlined.Apps, GeminiBlue,
-                    localSpec(bridge.MINI_APP_DEVELOPER_MCP_NAME, "/mini_app_developer")),
                 McpPreset(L.common.browser, L.common.controlTheInAppBrowser, Icons.Outlined.Language, GeminiBlue, localSpec("browser_mcp", "/browser")),
                 McpPreset(L.common.terminal, L.settings.dialog.runCommandsInTheTerminal, Icons.Outlined.Terminal, QuotaGreen, localSpec("terminal_mcp", "/terminal")),
-                McpPreset(L.settings.dialog.android, L.settings.dialog.tapTypeReadThisPhone, Icons.Outlined.PhoneAndroid, ai.antigem.theme.AppColors.accentTeal,
-                    localSpec(bridge.ANDROID_AUTOMATION_MCP_NAME, "/android")),
-                McpPreset(L.netcap.preset.title, L.netcap.preset.subtitle, Icons.Outlined.NetworkCheck, ai.antigem.theme.AppColors.accentIndigo,
-                    localSpec(bridge.NETWORK_MCP_NAME, "/network")).takeIf { netcapOn },
                 McpPreset(L.common.notesToDos, L.settings.dialog.readEditYourNotes, Icons.Outlined.EditNote, ai.antigem.theme.AppColors.warning, localSpec(bridge.NOTES_MCP_NAME, "/notes")),
-                McpPreset(L.common.jarvis, L.settings.dialog.voiceControlOfThisApp, Icons.Outlined.RecordVoiceOver, ai.antigem.theme.AppColors.accentTeal, localSpec(bridge.JARVIS_MCP_NAME, "/jarvis")),
                 McpPreset(L.common.theme, L.settings.dialog.createSwitchAppThemes, Icons.Outlined.Palette, ai.antigem.theme.AppColors.accentAlt, localSpec(bridge.THEME_MCP_NAME, "/theme")),
                 McpPreset(L.common.language, L.settings.dialog.translateTheAppAddLanguages, Icons.Outlined.Translate, ai.antigem.theme.AppColors.accentTeal, localSpec(bridge.LANGUAGE_MCP_NAME, "/language")),
                 McpPreset(L.pets.packs.mcpTitle, L.pets.packs.mcpSub, Icons.Outlined.Pets, ai.antigem.theme.AppColors.accentPink, localSpec(bridge.PET_MCP_NAME, "/pet")),
@@ -7547,7 +7489,7 @@ private fun ProjectsBackupRestoreDialog(
                                 inspectArchive(it.trim())
                             },
                             label = { Text(L.settings.dialog.projectsArchiveFilePath) },
-                            placeholder = { Text("/sdcard/Download/Antigem/backups/projects_backup_....zip") },
+                            placeholder = { Text("/sdcard/Download/OriginClient/backups/projects_backup_....zip") },
                             singleLine = true,
                             trailingIcon = {
                                 IconButton(onClick = { filePickerLauncher.launch("*/*") }) {
@@ -8156,28 +8098,19 @@ private fun CommandExecutionDialog(
 // ==========================================
 // SUB-SCREEN: DATA LOSS PROTECTION
 // ==========================================
+/** Manage Space shield. The old Device Administrator uninstall shield is dropped in v1 (ADR-008). */
 @Composable
 private fun DataProtectionSubScreen(
     cardBg: Color,
     cardBorder: BorderStroke
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var isAdminActive by remember { mutableStateOf(AntiGemDeviceAdminReceiver.isAdminActive(context)) }
     var isShieldEnabled by remember { mutableStateOf(ManageSpaceActivity.isShieldEnabled(context)) }
-    var showDeactivateAdminDialog by remember { mutableStateOf(false) }
-
-    val adminLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) {
-        isAdminActive = AntiGemDeviceAdminReceiver.isAdminActive(context)
-    }
 
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                isAdminActive = AntiGemDeviceAdminReceiver.isAdminActive(context)
                 isShieldEnabled = ManageSpaceActivity.isShieldEnabled(context)
             }
         }
@@ -8194,7 +8127,6 @@ private fun DataProtectionSubScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Banner info
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = ai.antigem.theme.AppColors.success.copy(alpha = 0.1f),
@@ -8229,148 +8161,7 @@ private fun DataProtectionSubScreen(
             }
         }
 
-        // Feature 1: Accidental Uninstall Protection (Device Administrator)
-        Card(
-            modifier = Modifier.searchableSetting(
-                SettingsSection.DATA_PROTECTION, L.settings.dialog.accidentalUninstallProtection, keywords = "device admin remove app lock"
-            ).fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            border = cardBorder
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (isAdminActive) QuotaGreen.copy(alpha = 0.15f) else Color.Gray.copy(alpha = 0.15f),
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (isAdminActive) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
-                                contentDescription = null,
-                                tint = if (isAdminActive) QuotaGreen else Color.Gray,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = L.settings.dialog.accidentalUninstallProtection,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = if (isAdminActive) L.settings.dialog.statusProtectedDeviceAdminActive else L.settings.dialog.statusInactiveOptional,
-                            fontSize = 12.sp,
-                            color = if (isAdminActive) QuotaGreen else Color.Gray,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = L.settings.dialog.whyEnableThisAntigemHostsA,
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                    lineHeight = 16.sp
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-                if (isAdminActive) {
-                    OutlinedButton(
-                        onClick = { showDeactivateAdminDialog = true },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                    ) {
-                        Icon(Icons.Outlined.LockOpen, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(L.settings.dialog.deactivateUninstallProtection, fontSize = 13.sp)
-                    }
-                } else {
-                    Button(
-                        onClick = {
-                            try {
-                                val intent = AntiGemDeviceAdminReceiver.createActivationIntent(context)
-                                adminLauncher.launch(intent)
-                            } catch (e: Exception) {
-                                Log.w("SettingsDialog", "Direct admin prompt failed, opening Device Admin settings", e)
-                                try {
-                                    context.startActivity(AntiGemDeviceAdminReceiver.createDeviceAdminSettingsIntent())
-                                } catch (e2: Exception) {
-                                    Toast.makeText(context, L.settings.dialog.couldNotOpenDeviceAdminMessage(e2.message), Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = QuotaGreen)
-                    ) {
-                        Icon(Icons.Outlined.Security, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(L.settings.dialog.activateUninstallProtection, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = {
-                            try {
-                                context.startActivity(AntiGemDeviceAdminReceiver.createDeviceAdminSettingsIntent())
-                            } catch (e: Exception) {
-                                Toast.makeText(context, L.settings.dialog.couldNotOpenSettingsMessage(e.message), Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Outlined.Settings, contentDescription = null, modifier = Modifier.size(15.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(L.settings.dialog.openSystemDeviceAdminAppsList, fontSize = 12.5.sp)
-                    }
-
-                    if (Build.VERSION.SDK_INT >= 33) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text(
-                                    text = L.settings.dialog.sideloadedAppTipAndroid13If,
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                                    lineHeight = 15.sp
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                TextButton(
-                                    onClick = {
-                                        try {
-                                            val appInfoIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                                data = Uri.fromParts("package", context.packageName, null)
-                                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                            }
-                                            context.startActivity(appInfoIntent)
-                                        } catch (_: Exception) {}
-                                    },
-                                    modifier = Modifier.align(Alignment.End)
-                                ) {
-                                    Text(L.settings.dialog.openAppInfo, fontSize = 11.5.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Feature 2: Clear Data Shield (ManageSpaceActivity)
+        // Clear Data Shield (ManageSpaceActivity)
         Card(
             modifier = Modifier.searchableSetting(
                 SettingsSection.DATA_PROTECTION, L.settings.dialog.appInfoClearDataShield, hint = L.settings.dialog.replacesClearDataWithTheSpace,
@@ -8450,41 +8241,6 @@ private fun DataProtectionSubScreen(
                 }
             }
         }
-    }
-
-    if (showDeactivateAdminDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeactivateAdminDialog = false },
-            icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text(L.settings.dialog.disableUninstallProtection) },
-            text = {
-                Text(
-                    L.settings.dialog.thisWillRemoveAntigemsDeviceAdmin,
-                    fontSize = 13.sp
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showDeactivateAdminDialog = false
-                        AntiGemDeviceAdminReceiver.deactivateAdmin(context)
-                        isAdminActive = false
-                        scope.launch {
-                            delay(300)
-                            isAdminActive = AntiGemDeviceAdminReceiver.isAdminActive(context)
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text(L.settings.dialog.deactivate)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeactivateAdminDialog = false }) {
-                    Text(L.common.cancel)
-                }
-            }
-        )
     }
 }
 

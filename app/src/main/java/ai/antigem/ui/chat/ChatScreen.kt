@@ -423,8 +423,9 @@ fun ChatScreen(
     }
 
     val conversations by viewModel.conversations.collectAsState()
-    val jarvisConversations by viewModel.jarvisConversations.collectAsState()
-    val jarvisEnabled by ai.antigem.data.jarvis.JarvisPreferences.enabled.state.collectAsState()
+    // Jarvis and voice dropped in v1 (ADR-008).
+    val jarvisConversations: List<ai.antigem.domain.model.Conversation> = emptyList()
+    val jarvisEnabled = false
     val currentConv by viewModel.currentConversation.collectAsState()
     // a Claude Code subagent's transcript: it can only be read
     val isReadOnlyChat = currentConv?.readOnly == true
@@ -491,19 +492,13 @@ fun ChatScreen(
     val dshState by viewModel.dshBackend.state.collectAsState()
     val dshStatus by viewModel.dshBackend.status.collectAsState()
     val dshModelsError by viewModel.dshBackend.modelsError.collectAsState()
-    // a fresh Jarvis text chat has the agent picker too; switching starts it again with that agent, still a Jarvis chat
-    val jarvisManagers by ai.antigem.data.jarvis.JarvisManagers.managers.collectAsState()
-    val isJarvisTextChat = currentConv?.id?.let { it in jarvisManagers.keys } == true
+    val isJarvisTextChat = false
     val isFreshNewChat = currentConv == null || currentConv?.title == "New Chat"
     // switching the agent of a new chat starts it again under a new id: the text typed so far goes along to it (read
     // when the chat changes, see the draft effect below)
     val carryDraftToNewChat = remember { booleanArrayOf(false) }
     val pickAgent: (ai.antigem.domain.model.AgentKind) -> Unit = { agent ->
-        val id = currentConv?.id
-        if (isJarvisTextChat && id != null) {
-            if (currentConv?.agent != agent) carryDraftToNewChat[0] = true
-            ai.antigem.data.jarvis.JarvisController.switchTextChatAgent(id, agent)
-        } else if (viewModel.setNewChatAgent(agent)) {
+        if (viewModel.setNewChatAgent(agent)) {
             carryDraftToNewChat[0] = true
         }
     }
@@ -710,15 +705,9 @@ fun ChatScreen(
         }
     }
 
-    // Jarvis (voice or its panel) asked to show a settings page
+    // The settings page requested by another screen or by an app restart (see effects below).
     var requestedSettingsSection by remember { mutableStateOf<ai.antigem.ui.settings.SettingsSection?>(null) }
-    val jarvisSettingsRequest by ai.antigem.data.jarvis.JarvisController.settingsRequest.collectAsState()
-    LaunchedEffect(jarvisSettingsRequest) {
-        val name = jarvisSettingsRequest ?: return@LaunchedEffect
-        requestedSettingsSection = runCatching { ai.antigem.ui.settings.SettingsSection.valueOf(name) }.getOrNull()
-        showSettingsDialog = true
-        ai.antigem.data.jarvis.JarvisController.consumeSettingsRequest()
-    }
+    // Jarvis settings requests dropped in v1 (ADR-008).
     // another screen asked to show a settings page (the terminal drawer's gear: Settings → Terminal)
     val screenSettingsRequest by viewModel.requestedSettingsSection.collectAsState()
     LaunchedEffect(screenSettingsRequest) {
@@ -750,85 +739,7 @@ fun ChatScreen(
     var cloudPreviewInApp by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var showCloudRunCommand by remember { mutableStateOf(false) }
 
-    // Antigravity voice call (a live spoken call with the agent about the chat on screen)
-    val voiceCall by ai.antigem.data.voice.AgyVoiceCall.state.collectAsState()
-    val agyPickedModel by viewModel.agyBackend.selectedModelId.collectAsState()
-    val beginVoiceCall: () -> Unit = {
-        val title = currentConv?.title?.takeIf { it.isNotBlank() && it != "New Chat" } ?: L.chat.screen.voiceChat
-        ai.antigem.data.voice.AgyVoiceCall.start(context, title) { viewModel.agyBackend.prepareVoiceCall() }
-    }
-    val voiceCallPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) beginVoiceCall()
-        else ai.antigem.ui.components.AppToastHelper.showToast(
-            L.chat.screen.voiceCallsNeedMicrophoneAccess, ai.antigem.ui.components.ChatToastType.ERROR
-        )
-    }
-    val callWithMicPermission: () -> Unit = {
-        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) beginVoiceCall()
-        else voiceCallPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-    }
-    // before the first call: pick a voice (swipe through them and hear each one)
-    var showVoicePicker by remember { mutableStateOf(false) }
-    val onStartVoiceCall: () -> Unit = {
-        ai.antigem.data.voice.AgyVoicePreferences.init(context)
-        when {
-            voiceCall.active -> ai.antigem.data.voice.AgyVoiceCall.setMinimized(false)
-            !systemConnectionState.canSend -> ai.antigem.ui.components.AppToastHelper.showToast(
-                L.chat.screen.startTheServerToCallAntigravity, ai.antigem.ui.components.ChatToastType.ERROR
-            )
-            // agy refuses voice calls for cloud chats (its /voice/ws answers 404 for them)
-            currentConv?.cloudProjectId != null -> ai.antigem.ui.components.AppToastHelper.showToast(
-                ai.antigem.data.voice.AgyVoiceCall.CLOUD_CHAT_NO_VOICE, ai.antigem.ui.components.ChatToastType.INFO
-            )
-            !ai.antigem.data.voice.AgyVoicePreferences.picked.value -> showVoicePicker = true
-            else -> callWithMicPermission()
-        }
-    }
-    if (showVoicePicker) {
-        ai.antigem.ui.voice.AgyVoicePickerDialog(
-            initialVoice = ai.antigem.data.voice.AgyVoicePreferences.voice.value,
-            actionLabel = { L.chat.screen.callWithValue(it) },
-            onChoose = { name ->
-                ai.antigem.data.voice.AgyVoicePreferences.setVoice(name)
-                ai.antigem.data.voice.AgyVoicePreferences.setPicked()
-                showVoicePicker = false
-                callWithMicPermission()
-            },
-            onDismiss = { showVoicePicker = false }
-        )
-    }
-    // the voice agent moved the call to another chat (it started a new one): show that chat
-    LaunchedEffect(Unit) {
-        ai.antigem.data.voice.AgyVoiceCall.conversationMoved.collect { id -> viewModel.selectConversation(id) }
-    }
-    // the Voice call tile or shortcut opened the app (it was not running, or not ready to call out of sight): once the
-    // server is up, open the last chat that had a call and call as the call button does (voice picker, mic permission)
-    val startVoiceCallNow by rememberUpdatedState(onStartVoiceCall)
-    LaunchedEffect(Unit) {
-        ai.antigem.data.voice.VoiceCallLauncher.pending.collect { at ->
-            if (at == 0L) return@collect
-            val serverUp = kotlinx.coroutines.withTimeoutOrNull(90_000) {
-                viewModel.systemConnectionState.firstOrNull { it.canSend }
-            } != null
-            if (!ai.antigem.data.voice.VoiceCallLauncher.consumePending()) return@collect
-            when {
-                ai.antigem.data.voice.AgyVoiceCall.state.value.active -> ai.antigem.data.voice.AgyVoiceCall.setMinimized(false)
-                !serverUp -> ai.antigem.ui.components.AppToastHelper.showToast(
-                    L.chat.screen.startTheServerToCallAntigravity, ai.antigem.ui.components.ChatToastType.ERROR
-                )
-                else -> {
-                    viewModel.openLastCallChat()
-                    startVoiceCallNow()
-                }
-            }
-        }
-    }
-    // the model picked for the chat changed during the call: the agent plans with it from now on
-    LaunchedEffect(agyPickedModel, voiceCall.inCall) {
-        if (voiceCall.inCall) ai.antigem.data.voice.AgyVoiceCall.setPlanModel(viewModel.agyBackend.planModelNumber())
-    }
+    // Antigravity voice call dropped in v1 (ADR-008).
 
     val pendingApprovals by viewModel.pendingApprovals.collectAsState()
 
@@ -1310,30 +1221,8 @@ fun ChatScreen(
             }
         }
     }
-    // Antigravity voice calls of this chat (saved by the hub) and the one going on now, as markers in the chat
-    val agyVoiceChats by ai.antigem.data.voice.AgyVoiceChats.chats.collectAsState()
-    LaunchedEffect(currentConv?.id, isAgyChat) {
-        if (isAgyChat) currentConv?.id?.let { ai.antigem.data.voice.AgyVoiceChats.refresh(it) }
-    }
-    val voiceCallItems = remember(agyVoiceChats, currentConv?.id, isAgyChat, voiceCall.active, voiceCall.conversationId, voiceCall.startedAtWall) {
-        val id = currentConv?.id
-        if (!isAgyChat || id == null) emptyList() else {
-            val live = voiceCall.active && voiceCall.conversationId == id && voiceCall.startedAtWall > 0
-            buildList {
-                agyVoiceChats[id].orEmpty().forEach { r ->
-                    val start = r.startedAtMs ?: return@forEach
-                    // the call going on now is shown live, not from an unfinished saved copy
-                    if (live && r.stoppedAtMs == null) return@forEach
-                    add(ChatFeedItem.VoiceCall("${id}_$start", start, r.durationMs, live = false, record = r))
-                }
-                if (live) add(ChatFeedItem.VoiceCall("${id}_live", voiceCall.startedAtWall, null, live = true, record = null))
-            }.sortedBy { it.startedAt }
-        }
-    }
-    var openVoiceTranscript by remember { mutableStateOf<ai.antigem.data.voice.VoiceChatRecord?>(null) }
-    openVoiceTranscript?.let { rec ->
-        ai.antigem.ui.voice.AgyVoiceTranscriptSheet(rec) { openVoiceTranscript = null }
-    }
+    // Antigravity voice call markers dropped in v1 (ADR-008).
+    val voiceCallItems = emptyList<ChatFeedItem.VoiceCall>()
     // the step pills the user opened (Settings → Appearance → Group Agent Steps): only for this visit of this chat,
     // so another chat (or coming back) starts with every pill closed
     // (back from a chat opened from this one, the pills that were open are open again: see ChatViewStash)
@@ -1785,15 +1674,7 @@ fun ChatScreen(
         mutableStateListOf<String>()
     }
 
-    val startJarvisChat: (ai.antigem.domain.model.AgentKind?) -> Unit = { agent ->
-        ai.antigem.ui.teams.TeamsNav.closeMainChat()
-        conversationBackStack.clear()
-        val problem = ai.antigem.data.jarvis.JarvisController.startTextChat(agent)
-        if (problem != null) android.widget.Toast.makeText(context, problem, android.widget.Toast.LENGTH_LONG).show()
-        else scope.launch { drawerState.close() }
-    }
-    val showJarvisShortcut = jarvisEnabled && !isJarvisTextChat
-    var showJarvisModeConfirmation by rememberSaveable { mutableStateOf(false) }
+    val showJarvisShortcut = false
     val newChatAgentPicker: @Composable () -> Unit = {
         val teamMembers by ai.antigem.data.teams.TeamCore.members.collectAsState()
         val teamVersion by ai.antigem.data.teams.TeamCore.version.collectAsState()
@@ -1810,30 +1691,16 @@ fun ChatScreen(
             agents = enabledAgents,
             statusColors = agentEntries.associate { it.agent to it.color },
             statusLabels = agentEntries.associate { it.agent to it.label },
-            onNewJarvisChat = if (showJarvisShortcut) { { showJarvisModeConfirmation = true } } else null,
+            onNewJarvisChat = null,
             teamsSelected = linkedTeamMember != null,
             onOpenTeams = if (teamsAvailable) { { ai.antigem.ui.teams.TeamsOverlayState.showNewChatPicker.value = true } } else null
         )
     }
 
-    /** Opens a chat Jarvis points at (a task of its team) and keeps the way back to the Jarvis chat. */
-    // made once (it goes to the Jarvis cards in the list): reads the chat, rows and scroll position when tapped
-    val openJarvisLinkedChat: (String) -> Unit = remember(viewModel, conversationBackStack) {
-        { targetId ->
-            val currentId = currentConv?.id
-            if (!currentId.isNullOrBlank() && !currentId.equals(targetId, ignoreCase = true)) {
-                ai.antigem.ui.components.ChatViewStash.save(currentId, linkOpenGroups.keys.toSet())
-                conversationBackStack.add(currentId)
-            }
-            viewModel.selectConversation(targetId)
-        }
-    }
     val navigateBackConversation: () -> Unit = {
         while (conversationBackStack.isNotEmpty()) {
             val prevId = conversationBackStack.removeAt(conversationBackStack.lastIndex)
-            // Jarvis chats are not in `conversations` (listed apart, under Jarvis) but are valid places to go back to
-            if (conversations.isEmpty() || conversations.any { it.id.equals(prevId, ignoreCase = true) } ||
-                jarvisConversations.any { it.id.equals(prevId, ignoreCase = true) } || prevId in jarvisManagers.keys) {
+            if (conversations.isEmpty() || conversations.any { it.id.equals(prevId, ignoreCase = true) }) {
                 viewModel.selectConversation(prevId)
                 break
             }
@@ -2000,9 +1867,7 @@ fun ChatScreen(
         val teamsAvailable = !isInFloatingWindow && ai.antigem.data.teams.TeamCore.attached && (teamMembers.isNotEmpty() || teamChats.isNotEmpty())
         ChatHistoryDrawer(
             conversations = conversations,
-            jarvisEnabled = jarvisEnabled,
-            jarvisConversations = jarvisConversations,
-            onNewJarvisChat = startJarvisChat,
+            // Jarvis dropped in v1 (ADR-008).
             enabledAgents = enabledAgents,
             teamsEnabled = teamsAvailable,
             teamChats = teamChats,
@@ -3013,11 +2878,7 @@ fun ChatScreen(
                                             )
                                         }
                                     }
-                                    else -> if (isJarvisTextChat) {
-                                        ai.antigem.ui.jarvis.JarvisChatWelcome { example ->
-                                            inputState.setTextAndPlaceCursorAtEnd(example)
-                                        }
-                                    } else {
+                                    else -> {
                                         Text(
                                             text = L.chat.screen.howCanIHelpYouToday,
                                             fontSize = 22.sp,
@@ -3138,14 +2999,8 @@ fun ChatScreen(
                                         }
                                         is ChatFeedItem.Divider -> ai.antigem.ui.components.WaveDivider(label = feedItem.label)
                                         is ChatFeedItem.OlderLoader -> FeedOlderLoaderRow(stopped = feedWindow.olderStopped)
-                                        is ChatFeedItem.VoiceCall -> ai.antigem.ui.voice.VoiceCallMarker(feedItem) {
-                                            if (feedItem.live) ai.antigem.data.voice.AgyVoiceCall.setMinimized(false)
-                                            else openVoiceTranscript = feedItem.record
-                                        }
-                                        is ChatFeedItem.JarvisEvent -> ai.antigem.ui.jarvis.JarvisEventCard(
-                                            raw = feedItem.message.content,
-                                            onOpenChat = openJarvisLinkedChat
-                                        )
+                                        is ChatFeedItem.VoiceCall -> Unit
+                                        is ChatFeedItem.JarvisEvent -> Unit
                                         is ChatFeedItem.User -> {
                                             CompositionLocalProvider(LocalFeedItem provides feedItem.key) {
                                                 UserMessageBubble(
@@ -3786,19 +3641,7 @@ fun ChatScreen(
                         ai.antigem.ui.teams.TeamChatMenuDialogs(viewModel)
                     }
 
-                    // Jarvis chat: its command strip (mission, teams' tasks, voice replies, autopilot)
-                    if (jarvisEnabled && currentConv != null && (isJarvisTextChat || jarvisConversations.any { it.id == currentConv?.id })) {
-                        val jarvisToolsMissing = remember(messages) {
-                            messages.lastOrNull { it.role == ai.antigem.domain.model.MessageRole.ASSISTANT }?.content
-                                ?.contains(ai.antigem.data.jarvis.JarvisSkill.MCP_MISSING) == true
-                        }
-                        ai.antigem.ui.jarvis.JarvisCommandStrip(chatId = currentConv!!.id, onOpenChat = openJarvisLinkedChat, toolsMissing = jarvisToolsMissing)
-                    }
-
-                    // a minimized Antigravity voice call
-                    ai.antigem.ui.voice.AgyVoiceCallPill(
-                        agentWorking = isActivelyRunning && currentConv?.id == voiceCall.conversationId
-                    )
+                    // Jarvis chat strip and voice call pill dropped in v1 (ADR-008).
 
                     // an Antigravity cloud chat: its project, web preview, run a command, the chat on the web
                     if (isAgyChat && currentConv?.isCloud == true) {
@@ -3934,16 +3777,16 @@ fun ChatScreen(
                     voiceNotesAsText = isClaudeChat || isCodexChat || ai.antigem.ui.local.isLocalChatOnScreen() || ai.antigem.ui.dsh.isDshChatOnScreen(),
                     // dictation everywhere (the phone or Claude turns speech into text); voice notes (audio the model
                     // hears) only for Antigravity: Claude, Codex, OpenCode and the on-device chat take no audio
-                    voiceEnabled = true,
-                    voiceNotesEnabled = isAgyChat,
+                    voiceEnabled = false,
+                    voiceNotesEnabled = false,
                     cascadeId = activeConversationKey,
                     focusRequester = chatInputFocusRequester,
                     messageQueue = viewModel.messageQueue,
                     queuedMessages = queuedMessages,
                     onSendQueuedNow = { viewModel.sendQueuedNow(it) },
                     onDeleteQueued = { viewModel.deleteQueued(it) },
-                    onStartVoiceCall = if (isAgyChat) onStartVoiceCall else null,
-                    voiceCallActive = voiceCall.active,
+                    onStartVoiceCall = null,
+                    voiceCallActive = false,
                     expanded = inputExpanded,
                     onExpandedChange = { inputExpanded = it },
                     modifier = if (inputExpanded) Modifier.weight(1f) else Modifier
@@ -4013,14 +3856,7 @@ fun ChatScreen(
         )
     }
 
-    // the Antigravity voice call screen (Back minimizes it to the pill above the message box)
-    ai.antigem.ui.voice.AgyVoiceCallScreen(
-        agentWorking = isActivelyRunning && currentConv?.id == voiceCall.conversationId,
-        onOpenAgySettings = {
-            requestedSettingsSection = ai.antigem.ui.settings.SettingsSection.AGY_CLI
-            showSettingsDialog = true
-        }
-    )
+    // Antigravity voice call screen dropped in v1 (ADR-008).
 
     // Model Selector Bottom Sheet (Active Model at Top & Expandable Categories)
     if (isClaudeChat) ai.antigem.ui.claude.ClaudeProviderSwitchDialog(viewModel.claudeBackend)
@@ -4359,24 +4195,6 @@ fun ChatScreen(
             trackProjectAsk = null
             if (answer != null) scope.launch { ai.antigem.data.checkpoint.ProjectCheckpoints.setDecision(st.path, answer) }
         }
-    }
-
-    if (showJarvisModeConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showJarvisModeConfirmation = false },
-            properties = DialogProperties(dismissOnClickOutside = false),
-            title = { Text(L.chat.screen.startJarvisModeTitle) },
-            text = { Text(L.chat.screen.startJarvisModeMessage(L.chat.screen.newChat)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showJarvisModeConfirmation = false
-                    startJarvisChat(null)
-                }) { Text(L.common.start) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showJarvisModeConfirmation = false }) { Text(L.common.cancel) }
-            }
-        )
     }
 
     // Confirmation Dialog for Edit / Retry when deleting subsequent output

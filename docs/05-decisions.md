@@ -101,6 +101,10 @@ Format: ADR-lite. New decisions append at the bottom. Superseding a decision upd
 **Context:** AntiGem v2.0.9 uses Kotlin/Java + Gradle/AGP, a Go bridge for external CLIs, and Python release scripts.
 **Decision:** UI/Android in Kotlin + Compose, Gradle Kotlin DSL. Retain Go bridge only for external CLIs; write no new Go. No Python anywhere — replace release scripts with shell/Gradle tasks. CI builds debug/release APKs.
 
+## M1 implementation notes (2026-12-27)
+
+Source-level bootstrap is in place; see M1 progress in `docs/04-roadmap.md`. All app identity changes follow ADR-002 (`originclnt`/`originclnd`, 10 chars; `namespace ai.antigem` retained). Dropped-feature code remains compile-only in places (Shizuku imports, netcap, mini-app classes/assets) until a build environment can verify deletion. CI workflow `.github/workflows/ci.yml` is authored but unverified. License inventory lives in `docs/09-license-inventory.md`; publish the repository URL and source offer (OD-04) before binaries leave this machine.
+
 ## Open decisions
 
 | ID | Question | Needed by | Note |

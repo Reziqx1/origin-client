@@ -43,16 +43,10 @@ class HomeLaunchActivity : SafeActivity() {
         }
         when (target) {
             null -> openApp(intent)
-            HomeLinks.Target.VoiceCall ->
-                if (!trusted) openApp(intent)
-                else startActivity(Intent(this, VoiceCallLaunchActivity::class.java).setAction(VoiceCallLauncher.ACTION_CALL))
-            HomeLinks.Target.Jarvis ->
-                if (!trusted) openApp(intent)
-                else startActivity(Intent(this, JarvisTalkActivity::class.java).setAction(JarvisLauncher.ACTION_TALK))
+            // Voice call, Jarvis and mini-apps dropped in v1 (ADR-008): open the app instead.
+            HomeLinks.Target.VoiceCall, HomeLinks.Target.Jarvis, HomeLinks.Target.MiniApps -> openApp(intent)
             HomeLinks.Target.TerminalWindow ->
                 startActivity(Intent(this, TerminalActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            HomeLinks.Target.MiniApps ->
-                startActivity(Intent(this, MiniAppsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             HomeLinks.Target.FloatingChat -> if (trusted && appRunning()) openFloating() else openApp(intent)
             is HomeLinks.Target.Reply -> {
                 // the floating window shows the chat on screen: open this one first (the app opens it instead when it

@@ -2,7 +2,6 @@ package ai.antigem
 
 import android.app.Application
 import android.content.Context
-import ai.antigem.data.adb.AdbConnectManager
 import ai.antigem.data.updater.PluginUpdateCheckWorker
 import ai.antigem.data.updater.UpdateCheckWorker
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -119,14 +118,10 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         ai.antigem.ui.components.pet.pack.PackPower.start(this)
         // the app language (Settings → Language), from its cache, before the first screen draws
         ai.antigem.i18n.LanguageManager.init(this)
-        UpdateCheckWorker.schedule(this)
-        PluginUpdateCheckWorker.schedule(this)
-        // mini app reminders and exact-time tasks: alarms again (Android may have dropped them), off the main thread
-        ai.antigem.data.miniapps.MiniAppScheduler.rearmAsync(this)
-        Thread { ai.antigem.ui.miniapps.MiniAppShortcuts.migrate(this) }.start()
-        // Reconnects adb when Wireless debugging turns back on (it gets a new port every time)
-        AdbConnectManager.init(this)
-        // ADB / Shizuku / root: which one Android Automation uses, and Shizuku's binder listeners
+        // Upstream update checks are off until the Origin Client repo is published (OD-04).
+        // PluginUpdateCheckWorker.schedule(this)
+        // Mini-apps dropped in v1 (ADR-008): no reminder alarms or shortcut migration.
+        // ADB Connect, Shizuku and root dropped in v1 (ADR-004, ADR-008): no ADB watchers or shell listeners.
         ai.antigem.data.adb.DeviceAccess.init(this)
         // the rooted Ubuntu chroot runtime: its installs and which one is in use (no root call here)
         ai.antigem.data.local.chroot.ChrootManager.init(this)

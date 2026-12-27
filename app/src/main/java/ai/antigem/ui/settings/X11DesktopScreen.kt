@@ -30,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.antigem.BuildConfig
-import ai.antigem.data.adb.AdbConnectManager
 import ai.antigem.data.x11.X11DesktopManager
 import ai.antigem.data.x11.X11DesktopManager.Browser
 import ai.antigem.data.x11.X11DesktopManager.Desktop
@@ -44,12 +43,10 @@ import ai.antigem.ui.settings.search.searchableSetting
 
 /** Settings → X11 Desktop: installs Termux:X11, its termux-x11 command and a desktop, then starts it. */
 @Composable
-fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: () -> Unit) {
+fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         X11DesktopManager.init(context)
-        AdbConnectManager.init(context)
-        AdbConnectManager.refresh(quiet = true)
         // The installer, the uninstaller and the terminal change things while the user is away; keep them live
         while (true) {
             if (X11DesktopManager.state.value.task == null) X11DesktopManager.refresh()
@@ -57,7 +54,6 @@ fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: 
         }
     }
     val state by X11DesktopManager.state.collectAsState()
-    val adb by AdbConnectManager.state.collectAsState()
     val busy = state.task != null
 
     Column(
@@ -275,33 +271,6 @@ fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: 
                     }
                 }
                 TaskOutput(state, Task.BROWSER)
-            }
-        }
-
-        // Optional: Android 12+ kills apps' extra processes past a limit, and a desktop starts many
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Card(
-                shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = cardBg), border = cardBorder,
-                modifier = Modifier.searchableSetting(
-                    SettingsSection.X11_DESKTOP, L.settings.x11Desktop.ifTheDesktopClosesByItself, hint = L.settings.x11Desktop.android12AndNewerStopThe,
-                    keywords = "phantom process limit killed crash"
-                )
-            ) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(L.settings.x11Desktop.ifTheDesktopClosesByItself, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).semantics { heading() })
-                        Pill(L.common.optional, MaterialTheme.colorScheme.primary)
-                    }
-                    Hint(L.settings.x11Desktop.android12AndNewerStopThe)
-                    val device = adb.connectedDevice
-                    if (device != null) {
-                        Button(enabled = !busy, onClick = { X11DesktopManager.disableChildProcessLimit(device.serial) }) { Text(L.settings.x11Desktop.turnOffTheLimit) }
-                    } else {
-                        Hint(L.settings.x11Desktop.connectTheTerminalsAdbToThis)
-                        OutlinedButton(onClick = onOpenAdbConnect) { Text(L.common.setUpAdbConnect) }
-                    }
-                    TaskOutput(state, Task.CHILD_LIMIT)
-                }
             }
         }
 

@@ -101,7 +101,7 @@ object LocalEnvironmentManager {
 
     fun rootfsPage(mirror: RootfsMirror): String = if (useHuggingFace(mirror)) HUGGINGFACE_ROOTFS_PAGE else GITHUB_ROOTFS_PAGE
 
-    private const val NOTIFICATION_CHANNEL_ID = "antigem_bootstrap_install"
+    private const val NOTIFICATION_CHANNEL_ID = "originclnt_bootstrap_install"
     private const val NOTIFICATION_ID = 4096
     @Volatile
     private var lastNotificationTime = 0L
@@ -231,7 +231,7 @@ object LocalEnvironmentManager {
     /** The app's Claude Code launcher: `$PREFIX/bin/claude` (the bridge is started with `--claude-bin` pointing here). */
     fun getClaudeWrapperFile(context: Context): File = File(getBinDir(context), "claude")
 
-    private const val CLAUDE_WRAPPER_MARKER = "# Claude Code launcher written by AntiGem"
+    private const val CLAUDE_WRAPPER_MARKER = "# Claude Code launcher written by Origin Client"
     private val CLAUDE_VERSION_RE = Regex("""^[0-9]+\.[0-9]+\.[0-9]+$""")
 
     /**
@@ -246,7 +246,7 @@ object LocalEnvironmentManager {
             val etc = File(getPrefixDir(context), "etc")
             if (!File(getBinDir(context), "zsh").exists() || !etc.isDirectory) return
             val zshenv = File(etc, "zshenv")
-            val marker = "# AntiGem: combining characters"
+            val marker = "# Origin Client: combining characters"
             val existing = if (zshenv.exists()) zshenv.readText() else ""
             if (existing.contains(marker)) return
             val block = "$marker (marks like the Bangla hasanta drawn on their letter, not as <09cd>)\n" +
@@ -323,11 +323,11 @@ object LocalEnvironmentManager {
                 |    done
                 |fi
                 |if [ -z "${'$'}TARGET" ]; then
-                |    echo "Claude Code is not installed. Install it in AntiGem: Settings > Claude Code > Account & CLI." >&2
+                |    echo "Claude Code is not installed. Install it in Origin Client: Settings > Claude Code > Account & CLI." >&2
                 |    exit 127
                 |fi
                 |if [ ! -x "${'$'}LOADER" ]; then
-                |    echo "The glibc runtime is missing (${'$'}LOADER). Reopen AntiGem to restore it." >&2
+                |    echo "The glibc runtime is missing (${'$'}LOADER). Reopen Origin Client to restore it." >&2
                 |    exit 127
                 |fi
                 |# termux-exec is a bionic library: it must not be preloaded into the glibc process
@@ -366,7 +366,7 @@ object LocalEnvironmentManager {
     /** The app's OpenCode launcher: `$PREFIX/bin/opencode` (only while the in-app install exists, see [ensureOpenCodeWrapper]). */
     fun getOpenCodeWrapperFile(context: Context): File = File(getBinDir(context), "opencode")
 
-    private const val OPENCODE_WRAPPER_MARKER = "# OpenCode launcher written by AntiGem"
+    private const val OPENCODE_WRAPPER_MARKER = "# OpenCode launcher written by Origin Client"
 
     /**
      * Writes the OpenCode launcher, so `opencode` works in the terminal. The app installs OpenCode's official glibc build
@@ -406,11 +406,11 @@ object LocalEnvironmentManager {
                 |GLIBC_LIB="$prefix/glibc/lib"
                 |LOADER="${'$'}GLIBC_LIB/$GLIBC_LOADER"
                 |if [ ! -f "${'$'}TARGET" ]; then
-                |    echo "OpenCode is not installed. Install it in AntiGem: Settings > OpenCode." >&2
+                |    echo "OpenCode is not installed. Install it in Origin Client: Settings > OpenCode." >&2
                 |    exit 127
                 |fi
                 |if [ ! -x "${'$'}LOADER" ]; then
-                |    echo "The glibc runtime is missing (${'$'}LOADER). Reopen AntiGem to restore it." >&2
+                |    echo "The glibc runtime is missing (${'$'}LOADER). Reopen Origin Client to restore it." >&2
                 |    exit 127
                 |fi
                 |# termux-exec is a bionic library: it must not be preloaded into the glibc process
@@ -587,28 +587,28 @@ object LocalEnvironmentManager {
         val settings = "Settings → Termux Support → Termux:API"
         val header = """
             |#!$prefix/bin/bash
-            |# Written by AntiGem (edits are overwritten). The termux-* commands (termux-api package) run this with an API
-            |# method. $settings chooses who handles them: AntiGem itself (built-in) or AntiGem's Termux:API app.
+            |# Written by Origin Client (edits are overwritten). The termux-* commands (termux-api package) run this with an API
+            |# method. $settings chooses who handles them: Origin Client itself (built-in) or its Termux:API app.
             |""".trimMargin()
         if (external) {
             val route = if (appInstalled) """
-                |# Mode: AntiGem's Termux:API app ($apiApp). Every call goes to it, through the termux-api package's own
+                |# Mode: Origin Client's Termux:API app ($apiApp). Every call goes to it, through the termux-api package's own
                 |# binary (termux-api.distrib: moved there with dpkg-divert, so it and this file never overwrite each other).
                 |exec '$prefix/libexec/termux-api.distrib' "${'$'}@"
                 |""" else """
-                |# Mode: AntiGem's Termux:API app, which isn't installed (the app checks when it writes this file).
-                |echo "termux-api: AntiGem's Termux:API app ($apiApp) isn't installed. Install it, or choose Built-in in $settings." >&2
+                |# Mode: Origin Client's Termux:API app, which isn't installed (the app checks when it writes this file).
+                |echo "termux-api: Origin Client's Termux:API app ($apiApp) isn't installed. Install it, or choose Built-in in $settings." >&2
                 |exit 1
                 |"""
             return header + "\n" + route.trimMargin() + "\n"
         }
         val body = """
-            |# Mode: built-in. Only the methods AntiGem's receiver handles (TermuxApiReceiver.BUILT_IN_METHODS).
+            |# Mode: built-in. Only the methods Origin Client's receiver handles (TermuxApiReceiver.BUILT_IN_METHODS).
             |METHOD="${'$'}1"
             |case "${'$'}METHOD" in
             |    $builtin) ;;
             |    *)
-            |        echo "termux-api: ${'$'}METHOD isn't built into AntiGem. Install AntiGem's Termux:API app and choose it in $settings." >&2
+            |        echo "termux-api: ${'$'}METHOD isn't built into Origin Client. Install its Termux:API app and choose it in $settings." >&2
             |        exit 1
             |        ;;
             |esac
@@ -926,7 +926,7 @@ object LocalEnvironmentManager {
                     val targetUrl = rootfsUrl(source.mirror)
                     val targetAsset = "$HARDCODED_ROOTFS_ASSET · ${source.mirror.label}"
                     val targetSizeBytes = HARDCODED_ROOTFS_SIZE_BYTES
-                    val titlePrefix = "AntiGem Rootfs (${source.mirror.label})"
+                    val titlePrefix = "Origin Client Rootfs (${source.mirror.label})"
 
                     _installerState.value = LocalInstallerState.Downloading(
                         bytesDownloaded = 0L,
@@ -1757,7 +1757,7 @@ object LocalEnvironmentManager {
             // Coming from the chroot: its bridge outlives the app, so it is stopped (and its terminals closed) first
             val wasChroot = authPreferences.isChrootModeSync()
             if (wasChroot) {
-                log("Stopping the Ubuntu chroot's bridge: the agents move to AntiGem's built-in environment…")
+                log("Stopping the Ubuntu chroot's bridge: the agents move to Origin Client's built-in environment…")
                 runCatching { LocalServerManager.stopServerCompletely() }
                 runCatching { ai.antigem.data.local.chroot.ChrootManager.stopBridge(appContext) }
                 runCatching { LocalTerminalManager.closeAll() }
@@ -2366,7 +2366,7 @@ object LocalEnvironmentManager {
         val bashrc = File(homeDir, ".bashrc")
         if (!bashrc.exists()) {
             bashrc.writeText(
-                """# AntiGem Local Linux Environment
+                """# Origin Client Local Linux Environment
 export PREFIX="${prefixDir.absolutePath}"
 export HOME="${homeDir.absolutePath}"
 export PATH="${homeDir.absolutePath}/.local/bin:${binDir.absolutePath}:${binDir.absolutePath}/applets:/system/bin:/system/xbin"

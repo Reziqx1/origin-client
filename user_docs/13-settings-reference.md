@@ -206,12 +206,12 @@ The settings row badge displays `<N> skills · <M> plugins`. Tapping it opens th
 - **Backup Linux Environment Card**:
   - Title: **Linux environment** (*"Installed packages, binaries and your home folder"*)
   - Description: *"A full, portable copy of the Linux system (/usr) and $HOME dotfiles. Sockets, caches and auth tokens are left out."*
-  - Saves to: `Download/Antigem/backups/bootrapz_<time>.zip`
+  - Saves to: `Download/OriginClient/backups/bootrapz_<time>.zip`
   - Button: **Back up environment**
 - **Backup Chats & Credentials Card**:
   - Title: **Chats & credentials** (*"Conversations, transcripts, skills and login"*)
   - Description: *"Archives your ~/.gemini folder: chat history databases, transcripts, summaries, custom skills and the auth token. Can be password-protected."*
-  - Saves to: `Download/Antigem/backups/agy_chats_backup_<time>.zip`
+  - Saves to: `Download/OriginClient/backups/chats_backup_<time>.zip`
   - Note: *"Includes your login token. Don't share this file: anyone who has it can sign in as you."*
   - Button: **Back up chats**
   - Password Dialog: Titled **"Back up chats"** with input **"Encryption Password (Optional)"** (*"Optionally enter a password to encrypt your backup zip archive. Leave empty for an unencrypted standard zip."*) and warning note *"Don't share this file: anyone who has it can sign in as you."*.

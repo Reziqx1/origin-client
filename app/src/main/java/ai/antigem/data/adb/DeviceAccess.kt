@@ -68,9 +68,8 @@ object DeviceAccess {
     fun init(context: Context) {
         if (::appContext.isInitialized) return
         appContext = context.applicationContext
-        _mode.value = Mode.of(prefs.getString("device_access_mode", null)) ?: Mode.ADB
-        ShizukuShell.init(appContext)
-        RootShell.init(appContext)
+        // Shell access (ADB Connect, Shizuku, root) is dropped in v1 (ADR-004, ADR-008): no managers initialized.
+        _mode.value = Mode.ADB
     }
 
     fun setMode(mode: Mode) {
@@ -81,24 +80,15 @@ object DeviceAccess {
     // ---------------- running commands ----------------
 
     /** Why [mode] can't run commands right now, or null when it can (ADB connects first when it was paired). */
-    suspend fun notReadyMessage(mode: Mode = _mode.value): String? = when (mode) {
-        Mode.ADB -> if (AdbConnectManager.ensureConnected() != null) null else ADB_NOT_READY
-        Mode.SHIZUKU -> ShizukuShell.notReadyMessage()
-        Mode.ROOT -> {
-            if (RootShell.state.value.check == RootShell.Check.UNKNOWN) RootShell.check()
-            RootShell.notReadyMessage()
-        }
-    }
+    const val DROPPED_V1 = "Shell access (ADB Connect, Shizuku, root) was dropped in Origin Client v1."
+
+    suspend fun notReadyMessage(mode: Mode = _mode.value): String? = DROPPED_V1
 
     const val ADB_NOT_READY = "ADB is not connected. Ask the user to open AntiGem → Settings → ADB Connect and connect " +
         "(pair once, with Wireless debugging on), or to pick Shizuku or Root there."
 
     /** A short description of what the picked mode is, for status output. */
-    fun describe(): String = when (_mode.value) {
-        Mode.ADB -> AdbConnectManager.state.value.connectedDevice?.let { "ADB (${it.serial})" } ?: "ADB (not connected)"
-        Mode.SHIZUKU -> ShizukuShell.status.value.let { if (it.ready) "Shizuku (as ${it.userLabel})" else "Shizuku (not ready)" }
-        Mode.ROOT -> if (RootShell.state.value.check == RootShell.Check.GRANTED) "Root (su)" else "Root (not granted)"
-    }
+    fun describe(): String = "Shell access disabled (v1)"
 
     /**
      * Runs [command] (sh) on this phone through [mode]: as the shell user (ADB, Shizuku) or root. The output is stdout
@@ -106,10 +96,6 @@ object DeviceAccess {
      */
     suspend fun shell(command: String, seconds: Int = 30, mode: Mode = _mode.value): LocalCommandResult {
         val started = System.currentTimeMillis()
-        if (mode == Mode.ADB) {
-            val device = AdbConnectManager.ensureConnected() ?: return LocalCommandResult(-1, ADB_NOT_READY, 0)
-            return AdbConnectManager.deviceShell(device, command, seconds)
-        }
         notReadyMessage(mode)?.let { return LocalCommandResult(-1, it, 0) }
         val out = CappedOutput(MAX_OUTPUT)
         val code = try {
@@ -134,6 +120,7 @@ object DeviceAccess {
         timeoutMs: Long,
         onStart: ((stop: () -> Unit) -> Unit)? = null
     ): Int {
+        if (true) throw IllegalStateException(DROPPED_V1)
         val script = buildString {
             cwd?.takeIf { it.startsWith("/") }?.let { append("cd ${quote(it)} 2>/dev/null || ") }
             append("cd /data/local/tmp 2>/dev/null\n")
@@ -189,11 +176,6 @@ object DeviceAccess {
 
     /** A PNG screenshot through [mode] (Android 10 and older, where accessibility can't take one), or null. */
     suspend fun screencapPng(mode: Mode = _mode.value): ByteArray? {
-        if (mode == Mode.ADB) {
-            val device = AdbConnectManager.ensureConnected() ?: return null
-            val b64 = AdbConnectManager.runAdb(device, "exec-out screencap -p | base64 | tr -d '\\n'", 30).output.trim()
-            return runCatching { Base64.decode(b64, Base64.DEFAULT) }.getOrNull()
-        }
         if (notReadyMessage(mode) != null) return null
         // Shizuku's and su's pipes carry bytes as they are: the PNG comes through without base64
         val out = ByteArrayOutputStream()
@@ -207,10 +189,6 @@ object DeviceAccess {
      * can't read the app's files.
      */
     suspend fun installApk(path: String, mode: Mode = _mode.value): LocalCommandResult {
-        if (mode == Mode.ADB) {
-            val device = AdbConnectManager.ensureConnected() ?: return LocalCommandResult(-1, ADB_NOT_READY, 0)
-            return AdbConnectManager.runAdb(device, "install -r ${quote(path)}", 240)
-        }
         notReadyMessage(mode)?.let { return LocalCommandResult(-1, it, 0) }
         if (AuthPreferences.currentRemoteMode) {
             return LocalCommandResult(-1, "In server mode the APK is on the server, not on this phone. Use ADB mode " +
@@ -334,6 +312,7 @@ object DeviceAccess {
      * A `rish` not written by AntiGem (e.g. Shizuku's own, exported there) is left alone. Cheap: only writes what changed.
      */
     fun ensureTerminalCommands(context: Context) {
+        return // shell access dropped in v1 (ADR-004, ADR-008)
         if (!::appContext.isInitialized) init(context)
         if (AuthPreferences(context).isChrootModeSync()) return
         try {
@@ -355,6 +334,7 @@ object DeviceAccess {
      * Called when the chroot starts; skipped when this app process already wrote the same files.
      */
     suspend fun ensureChrootCommands(context: Context) {
+        return // shell access dropped in v1 (ADR-004, ADR-008)
         if (!::appContext.isInitialized) init(context)
         val install = ChrootSetup.install() ?: return
         val rish = clientScript("rish", Mode.SHIZUKU, "/bin/bash")

@@ -106,8 +106,6 @@ class AndroidLocalBridgeServer private constructor() {
                 Log.i(TAG, "Bridge MCP / REST Server running on http://127.0.0.1:$boundPort")
                 // a server (Remote mode) reaches this MCP server through an SSH reverse tunnel: point it at the bound port
                 ai.antigem.data.remote.RemoteServerManager.resyncTunnels()
-                // rish reads the port from a file: rewrite it when it isn't the default one
-                appContext?.let { ctx -> runCatching { ai.antigem.data.adb.DeviceAccess.ensureTerminalCommands(ctx) } }
 
                 while (isRunning && !serverSocket!!.isClosed) {
                     val client = serverSocket!!.accept()
@@ -271,22 +269,14 @@ class AndroidLocalBridgeServer private constructor() {
                     path == "/terminal" -> handleMcpHttp(McpEndpoint.TERMINAL, method, body, out)
                     path == "/extension_developer" -> handleMcpHttp(McpEndpoint.EXTENSION_DEVELOPER, method, body, out)
                     path == "/google_flow" -> handleMcpHttp(McpEndpoint.GOOGLE_FLOW, method, body, out)
-                    path == "/android" -> handleMcpHttp(McpEndpoint.ANDROID, method, body, out)
                     path == "/notes" -> handleMcpHttp(McpEndpoint.NOTES, method, body, out)
-                    path == "/jarvis" -> handleMcpHttp(McpEndpoint.JARVIS, method, body, out, headers["mcp-session-id"])
                     path == "/theme" -> handleMcpHttp(McpEndpoint.THEME, method, body, out)
                     path == "/language" -> handleMcpHttp(McpEndpoint.LANGUAGE, method, body, out)
                     path == "/pet" -> handleMcpHttp(McpEndpoint.PET, method, body, out)
-                    path == "/mini_app_developer" -> handleMcpHttp(McpEndpoint.MINI_APP_DEVELOPER, method, body, out)
                     // Teams' member tools: /team (shared entry), /team/s/<token> (a member's own), /team/admin (debug builds)
                     path == "/team" || path.startsWith("/team/") -> {
                         val (code, text) = ai.antigem.data.teams.mcp.TeamMcp.handleHttp(path, method, body)
                         sendResponse(out, code, "application/json", text)
-                    }
-                    path == "/network" -> {
-                        val (code, type, text) = ai.antigem.data.netcap.NetcapManager.proxyMcp(ctx, method, body)
-                        if (code == 202 && text.isEmpty()) sendResponse(out, 202, "application/json", "")
-                        else sendResponse(out, code, type, text)
                     }
                     path == "/api/health" -> {
                         val res = JSONObject().apply {
@@ -303,9 +293,7 @@ class AndroidLocalBridgeServer private constructor() {
                     path.startsWith("/api/terminal/") -> {
                         handleTerminalRest(path.removePrefix("/api/terminal/"), method, body, queryString, out)
                     }
-                    // the terminal's rish (Shizuku) and android-su (root): output streamed back, exit code fetched after
-                    path == "/api/device/exec" && method == "POST" -> ai.antigem.data.adb.DeviceAccess.serveExec(headers, req.bytes, input, out)
-                    path == "/api/device/exit" -> ai.antigem.data.adb.DeviceAccess.serveExit(queryString, out)
+                    // Shell exec endpoints (/api/device/*) dropped in v1 (ADR-004, ADR-008).
                     else -> {
                         sendResponse(out, 404, "application/json", "{\"error\": \"Not Found\"}")
                     }
@@ -319,7 +307,7 @@ class AndroidLocalBridgeServer private constructor() {
             if (out != null && req != null && !out.used) {
                 runCatching {
                     val path = req.rawPath.substringBefore("?")
-                    if (path == "/browser" || path == "/terminal" || path == "/google_flow" || path == "/extension_developer" || path == "/android" || path == "/notes" || path == "/jarvis" || path == "/theme" || path == "/mini_app_developer" || path == "/network" || path == "/team" || path.startsWith("/team/")) {
+                    if (path == "/browser" || path == "/terminal" || path == "/google_flow" || path == "/extension_developer" || path == "/notes" || path == "/theme" || path == "/language" || path == "/pet" || path == "/team" || path.startsWith("/team/")) {
                         val id = runCatching { JSONObject(req.body).opt("id") }.getOrNull()
                         sendResponse(out, 200, "application/json", jsonRpcError(id, -32603, "Internal error: ${t.message ?: t.javaClass.simpleName}").toString())
                     } else {

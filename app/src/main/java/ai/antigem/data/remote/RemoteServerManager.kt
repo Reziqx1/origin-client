@@ -104,7 +104,7 @@ object RemoteServerManager {
             while (isActive && isRemote) {
                 val s = control
                 if (s != null && s.isConnected) {
-                    appContext?.let { ctx -> runCatching { AdbTunnel.sync(ctx, s) } }
+                    // ADB tunnel dropped in v1 (ADR-004, ADR-008).
                     if (++tick % 3 == 0) runCatching { reconcileStatus() }
                     delay(4_000)
                     backoff = 3_000L

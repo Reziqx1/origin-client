@@ -1458,21 +1458,7 @@ fun ChatHistoryDrawer(
                     }
                 }
 
-                // Mini Apps: the grid of on-device apps in ~/mini-apps
-                val miniAppsContext = androidx.compose.ui.platform.LocalContext.current
-                Surface(
-                    onClick = { miniAppsContext.startActivity(android.content.Intent(miniAppsContext, ai.antigem.ui.miniapps.MiniAppsActivity::class.java)) },
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color.Transparent,
-                    modifier = Modifier.padding(end = 4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Apps,
-                        contentDescription = L.drawer.chatHistoryDrawer.miniApps,
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(8.dp).size(20.dp)
-                    )
-                }
+                // Mini Apps dropped in v1 (ADR-008).
 
                 // Connect to PC: which PC is in use, switch, add one
                 pcButton?.invoke()

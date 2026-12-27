@@ -7,6 +7,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -80,6 +81,12 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
         const val ACTION_WAKE_UNLOCK = "ai.antigem.service_wake_unlock"
         const val ACTION_STOP_SERVICE = "ai.antigem.service_stop"
 
+        /** Builds point at `<applicationId>.app.TermuxService` (originclnt release, originclnd debug). */
+        private fun serviceIntent(context: Context, action: String? = null): Intent =
+            Intent().setComponent(ComponentName(context.packageName, "${context.packageName}.app.TermuxService")).apply {
+                if (action != null) this.action = action
+            }
+
         /** A visible chat needs the bridge even when the foreground service already recovered for the pet. */
         internal fun startForChatScreen(context: Context) {
             if (!PermissionUtils.hasNotificationPermission(context)) return
@@ -94,7 +101,7 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
          * the main thread) and Android ends the app.
          */
         fun start(context: Context, fromForeground: Boolean = false) {
-            val intent = Intent(context, ai.antigem.app.TermuxService::class.java)
+            val intent = serviceIntent(context)
             if (!fromForeground) {
                 startInBackground(context, intent)
                 return
@@ -124,7 +131,7 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
             if (foreground.value != null || BackgroundRecovery.hasExited(context) ||
                 !BackgroundRecovery.wasServiceStarted(context) || !PermissionUtils.hasNotificationPermission(context)
             ) return
-            val intent = Intent(context, ai.antigem.app.TermuxService::class.java).setAction(ACTION_RESTORE_AFTER_BOOT)
+            val intent = serviceIntent(context, ACTION_RESTORE_AFTER_BOOT)
             try {
                 startInBackground(context, intent)
             } catch (e: RuntimeException) {
@@ -147,7 +154,7 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
 
         fun stop(context: Context) {
             BackgroundRecovery.onUserExit(context)
-            val intent = Intent(context, ai.antigem.app.TermuxService::class.java).setAction(ACTION_STOP_SERVICE)
+            val intent = serviceIntent(context, ACTION_STOP_SERVICE)
             context.startService(intent)
         }
 
@@ -344,7 +351,7 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
         )
 
         // Exit action
-        val exitIntent = Intent(this, ai.antigem.app.TermuxService::class.java).setAction(ACTION_STOP_SERVICE)
+        val exitIntent = serviceIntent(this, ACTION_STOP_SERVICE)
         val exitPendingIntent = PendingIntent.getService(
             this, 1, exitIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -352,7 +359,7 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
 
         // WakeLock toggle action
         val wakeAction = if (wakeLockHeld) ACTION_WAKE_UNLOCK else ACTION_WAKE_LOCK
-        val toggleWakeLockIntent = Intent(this, ai.antigem.app.TermuxService::class.java).setAction(wakeAction)
+        val toggleWakeLockIntent = serviceIntent(this, wakeAction)
         val wakePendingIntent = PendingIntent.getService(
             this, 2, toggleWakeLockIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

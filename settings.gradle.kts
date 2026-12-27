@@ -30,11 +30,11 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-rootProject.name = "Gemini"
+rootProject.name = "OriginClient"
 include(":app")
 // Keep the upstream Termux source and AntiGem's Gradle/NDK configuration in separate directories.
 include(":termux-terminal-emulator")
 project(":termux-terminal-emulator").projectDir = file("termux-terminal-emulator-build")
-// am.apk (the `am` command's Java code) from the termux-am submodule (termux/TermuxAm), built for ai.antigem
+// am.apk (the `am` command's Java code) from the termux-am submodule (termux/TermuxAm), built for originclnt/originclnd
 include(":termux-am")
 project(":termux-am").projectDir = file("termux-am-build")

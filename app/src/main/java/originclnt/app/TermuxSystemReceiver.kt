@@ -1,8 +1,6 @@
-package ai.antigem.app
+package originclnt.app
 
 import ai.antigem.data.receiver.TermuxSystemReceiver as CoreSystemReceiver
 
-/**
- * Direct ai.antigem.app.TermuxSystemReceiver implementation for storage and style reloads.
- */
+/** Termux script target: storage setup and style reload broadcasts. */
 class TermuxSystemReceiver : CoreSystemReceiver()

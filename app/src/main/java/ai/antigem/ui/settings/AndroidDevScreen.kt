@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ai.antigem.data.adb.AdbConnectManager
 import ai.antigem.data.androiddev.AndroidDevManager
 import ai.antigem.data.androiddev.AndroidDevManager.Component
 import ai.antigem.data.androiddev.AndroidDevManager.Framework
@@ -50,14 +49,11 @@ import ai.antigem.ui.settings.search.searchableSetting
 fun AndroidDevScreen(
     cardBg: Color,
     cardBorder: BorderStroke,
-    onOpenAdbConnect: () -> Unit,
     onOpenPlugins: () -> Unit
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         AndroidDevManager.init(context)
-        AdbConnectManager.init(context)
-        AdbConnectManager.refresh(quiet = true)
         AndroidDevManager.refresh()
         AndroidDevManager.checkForUpdate()
         // The terminal (or an agent) changes things while the user is away; keep the page live
@@ -67,7 +63,6 @@ fun AndroidDevScreen(
         }
     }
     val state by AndroidDevManager.state.collectAsState()
-    val adb by AdbConnectManager.state.collectAsState()
     val busy = state.busy
 
     // Installs and first builds take minutes: keep the screen on while one runs (the manager also holds a wake lock)
@@ -162,14 +157,6 @@ fun AndroidDevScreen(
 
         SearchableSetting(SettingsSection.ANDROID_DEV, L.settings.androidDev.androidDevelopmentSkillForAgents, hint = L.settings.androidDev.aSkillsOnlyPluginFromThe, keywords = "plugin skill install") {
             SkillCard(state, busy, cardBg, cardBorder, onOpenPlugins)
-        }
-
-        SearchableSetting(SettingsSection.ANDROID_DEV, L.settings.androidDev.installOnThisPhone, hint = L.settings.androidDev.theInstallButtonsAboveOpenAndroids, keywords = "adb apk device") {
-            DevInfoCard(L.settings.androidDev.installOnThisPhone, cardBg, cardBorder, pill = if (adb.connectedDevice != null) "adb connected" to QuotaGreen else L.common.optional to MaterialTheme.colorScheme.primary) {
-                Hint(L.settings.androidDev.theInstallButtonsAboveOpenAndroids)
-                val device = adb.connectedDevice
-                if (device != null) Mono("adb connected: ${device.serial}") else OutlinedButton(onClick = onOpenAdbConnect) { Text(L.common.setUpAdbConnect) }
-            }
         }
 
         // Check

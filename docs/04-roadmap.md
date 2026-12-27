@@ -21,9 +21,19 @@ Milestones are gates, not dates. Each one ends with something testable on the iQ
 - Probe R-19: jniLibs PRoot loader at targetSdk 37 on iQOO I2221 Android 17 (no targetSdk 28 fallback).
 - Spike R-15: `:engine` two-process FGS + event persistence; recents swipe, UI kill, engine kill, rebind.
 
-**Exit:** signed debug APK builds in CI; installs and launches on iQOO I2221; baseline tests pass; PRoot/modern-targetSdk result documented; engine split go/no-go.
+**Progress 2026-12-27 (source-level; not yet built or device-tested):**
 
-**Risks:** host lacks Android SDK/Go/Gradle/kotlinc/ninja — CI or PC required for builds; source parity with 2.0.9 APK must be confirmed on import.
+- Imported AntiGem v2.0.9 (`dad91faa`) with pinned `termux-am` / `termux-terminal-emulator` submodules.
+- New identity: `originclnt` release / `originclnd` debug, "Origin Client" labels, own placeholder splash/icon, new local ports (1240/1241/8770; debug 1242/1243/8771), no `sharedUserId`; `namespace ai.antigem` kept per ADR-002.
+- Dropped v1 features disabled/removed: voice/Jarvis, mini-app runtime, Network Interceptor VPN capture, accessibility service, device admin, Shizuku/ADB Connect; manifest permissions and components removed; UI/routes gated or removed. Remaining compile-only code and legacy assets/dependencies (Shizuku libs, netcap source, mini-app assets) need build-verified cleanup.
+- Python removed: 18 tracked `.py` scripts deleted; release/backup/Python-dependent scripts rewritten in shell (Node only in legacy `docs/chat_fixes/phase0/gen_dsh.sh`). Backup/restore host self-test passed.
+- Build config: `targetSdk = 37`, `compileSdk = 37`, `compileSdkMinor = 1`, NDK `27.1.12297006`, FGS `specialUse` with explicit subtype.
+- Licensing: `NOTICE` added and full inventory in `docs/09-license-inventory.md`; LICENSE/NOTICE bundled via generated assets.
+- CI: `.github/workflows/ci.yml` added (debug build + unit tests + apksigner verify + artifact); workflow unrun, `platforms;android-37.1` package install and debug signing remain to be validated.
+
+**Still pending for M1 exit:** CI build green and signed debug APK installs/launches on iQOO I2221; unit tests pass; R-19 PRoot loader targetSdk 37 probe on device; R-15 `:engine` two-process FGS/persistence spike go/no-go; OD-01/OD-04/OD-08 decisions.
+
+**Exit:** signed debug APK builds in CI; installs and launches on iQOO I2221; baseline tests pass; PRoot/modern-targetSdk result documented; engine split go/no-go.
 
 ## M2 — Design system and app shell
 

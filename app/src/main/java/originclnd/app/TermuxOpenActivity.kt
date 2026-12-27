@@ -1,9 +1,7 @@
-package ai.antigem.app
+package originclnd.app
 
 import ai.antigem.data.receiver.TermuxOpenActivity as CoreOpenActivity
 
-/**
- * Direct ai.antigem.app.TermuxOpenActivity and TermuxUrlOpenActivity implementations.
- */
+/** Termux script targets for opening files and links. */
 class TermuxOpenActivity : CoreOpenActivity()
 class TermuxUrlOpenActivity : CoreOpenActivity()

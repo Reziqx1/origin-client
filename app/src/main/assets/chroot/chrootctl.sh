@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# AntiGem chroot control. Runs as root (Magisk / KernelSU / APatch su); the app writes it to files/chroot/ and runs
+# Origin Client chroot control. Runs as root (Magisk / KernelSU / APatch su); the app writes it to files/chroot/ and runs
 #   su -c 'sh <files>/chroot/chrootctl.sh <command> --root <rootfs> [options]'
 # Every argument is a plain path / name / number or base64 (commands, folders), so nothing is re-quoted by a shell.
 #
@@ -13,7 +13,7 @@
 #   global            the mounts are made in init's namespace (visible to the whole phone) until stop or reboot.
 CTL_VERSION=1
 SELF="$0"
-BASE_DIR=/data/local/antigem
+BASE_DIR=/data/local/originclient
 REGISTRY=$BASE_DIR/registry
 CPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 

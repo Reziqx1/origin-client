@@ -33,7 +33,7 @@ rm -rf "$WORK" && mkdir -p "$WORK/npm" "$STAGE" "$OUT"
 npm_fetch() { # <package> <version> → $WORK/npm/<safe name>/package
   local pkg="$1" ver="$2" safe="${1//\//_}"
   local url
-  url="$(curl -fsSL "https://registry.npmjs.org/${pkg}/${ver}" | python3 -c 'import json,sys;print(json.load(sys.stdin)["dist"]["tarball"])')"
+  url="$(curl -fsSL "https://registry.npmjs.org/${pkg}/${ver}" | grep -o '"tarball"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | sed 's/.*"\([^"]*\)"$/\1/')"
   mkdir -p "$WORK/npm/$safe"
   curl -fsSL -o "$WORK/npm/$safe.tgz" "$url"
   tar xzf "$WORK/npm/$safe.tgz" -C "$WORK/npm/$safe"
@@ -115,4 +115,4 @@ SIZE="$(wc -c < "$OUT/$ZIP_NAME" | tr -d ' ')"
 echo
 echo "Bundle:  $OUT/$ZIP_NAME  ($SIZE bytes)"
 echo "SHA-256: $SHA"
-echo "Upload it to: https://github.com/antigem/antigem/releases/tag/$BUNDLE_TAG (asset name $ZIP_NAME)"
+echo "Upload it to: https://github.com/Reziqx1/origin-client/releases/tag/$BUNDLE_TAG (asset name $ZIP_NAME)"

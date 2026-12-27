@@ -24,10 +24,10 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 PIN="$ROOT/netcap/release.json"
 OUT="$HERE/out"
-REPO="${NETCAP_REPO:-antigem/antigem}"
+REPO="${NETCAP_REPO:-Reziqx1/origin-client}"
 ARCHES=(arm64 amd64)
 
-VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$PIN")"
+VERSION="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$PIN" | head -1)"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "netcap/release.json: version must look like 1.2.3, not $VERSION" >&2; exit 1; }
 TAG="netcap-v$VERSION"
 file_of() { echo "netcap-$VERSION-android-$1.xz"; }
@@ -80,19 +80,15 @@ published() { gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; }
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 
 write_pin() { # hashes of the files in out/ → netcap/release.json
-  python3 - "$PIN" "$OUT" "$VERSION" <<'PY'
-import hashlib, json, os, sys
-pin, out, version = sys.argv[1:4]
-data = json.load(open(pin))
-data["assets"] = {}
-for arch in ("arm64", "amd64"):
-    blob = open(os.path.join(out, f"netcap-{version}-android-{arch}.xz"), "rb").read()
-    data["assets"][arch] = {"sha256": hashlib.sha256(blob).hexdigest(), "size": len(blob)}
-    print(f"  pinned {arch}: {len(blob)} bytes, sha256 {data['assets'][arch]['sha256']}")
-with open(pin, "w") as f:
-    json.dump(data, f, indent=2)
-    f.write("\n")
-PY
+  local arm="$OUT/$(file_of arm64)" amd="$OUT/$(file_of amd64)"
+  local sha_arm sha_amd size_arm size_amd
+  sha_arm="$(sha "$arm")"; sha_amd="$(sha "$amd")"
+  size_arm="$(stat -c %s "$arm")"; size_amd="$(stat -c %s "$amd")"
+  printf '{\n  "version": "%s",\n  "assets": {\n    "arm64": {"sha256": "%s", "size": %s},\n    "amd64": {"sha256": "%s", "size": %s}\n  }\n}\n' \
+    "$VERSION" "$sha_arm" "$size_arm" "$sha_amd" "$size_amd" > "$PIN.tmp"
+  mv "$PIN.tmp" "$PIN"
+  echo "  pinned arm64: $size_arm bytes, sha256 $sha_arm"
+  echo "  pinned amd64: $size_amd bytes, sha256 $sha_amd"
 }
 
 case "${1:-}" in

@@ -68,6 +68,25 @@ class TermuxRelocationTest {
     }
 
     @Test
+    fun tenCharPackagesRewriteTermuxShimComponentsAndActions() {
+        val text = "am startservice -a com.termux.service_wake_lock com.termux/com.termux.app.TermuxService\n" +
+            "am broadcast -a com.termux.app.reload_style com.termux\n" +
+            "am broadcast -n com.termux/com.termux.app.TermuxOpenReceiver\n"
+        assertEquals(
+            "am startservice -a originclnt.service_wake_lock originclnt/originclnt.app.TermuxService\n" +
+                "am broadcast -a originclnt.app.reload_style originclnt\n" +
+                "am broadcast -n originclnt/originclnt.app.TermuxOpenReceiver\n",
+            String(TermuxRelocation.rewrite(text.toByteArray(), "originclnt"))
+        )
+        assertEquals(
+            "am startservice -a originclnd.service_wake_lock originclnd/originclnd.app.TermuxService\n" +
+                "am broadcast -a originclnd.app.reload_style originclnd\n" +
+                "am broadcast -n originclnd/originclnd.app.TermuxOpenReceiver\n",
+            String(TermuxRelocation.rewrite(text.toByteArray(), "originclnd"))
+        )
+    }
+
+    @Test
     fun matchesAcrossChunkBoundariesAgreeWithReference() {
         val rnd = Random(42)
         val pieces = listOf("com.termux", "/com.termux", "com.termux.termuxam", "/com.termux.termuxam", "com.termux.x11.", "com.termux.x11", "com.termu", "/")

@@ -331,7 +331,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     fun logoutFromAgyHub() = agyBackend.logoutFromAgyHub()
     val activeInstances = agyBackend.activeInstances
     /** An Antigravity voice call is on (it keeps the screen on, minimized too). */
-    private val voiceCallActive = ai.antigem.data.voice.AgyVoiceCall.state.map { it.active }.distinctUntilChanged()
+    private val voiceCallActive = kotlinx.coroutines.flow.flowOf(false) // voice calls dropped in v1 (ADR-008)
     /**
      * Keeps the screen on: an Antigravity voice call is on, an Antigravity chat or task is working, a Claude Code chat is working (the one on screen, or
      * any other the session list shows as running), a Jarvis task runs, or Jarvis' keep-screen-on setting asks for it.
@@ -341,12 +341,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         claudeBackend.isCurrentChatActivelyRunning,
         claudeBackend.conversations,
         combine(
-            ai.antigem.data.jarvis.JarvisController.keepScreenAwake, openCodeBackend.isCurrentChatActivelyRunning, openCodeBackend.conversations,
+            kotlinx.coroutines.flow.flowOf(false), openCodeBackend.isCurrentChatActivelyRunning, openCodeBackend.conversations,
             codexBackend.isCurrentChatActivelyRunning, codexBackend.conversations
         ) { j, ocTurn, ocChats, cxTurn, cxChats ->
             j || ocTurn || ocChats.any { it.isRunning } || cxTurn || cxChats.any { it.isRunning }
         },
-        ai.antigem.data.jarvis.JarvisTasks.anyActive
+        kotlinx.coroutines.flow.flowOf(false)
     ) { agy, claudeTurn, claudeChats, jarvisOrOpenCode, tasks ->
         agy || claudeTurn || claudeChats.any { it.isRunning } || jarvisOrOpenCode || tasks
     }.combine(combine(dshBackend.isCurrentChatActivelyRunning, dshBackend.conversations) { turn, chats -> turn || chats.any { it.isRunning } }) { work, dsh -> work || dsh }
@@ -361,8 +361,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         combine(agyBackend.conversations, agyBackend.activeInstances, ::Pair),
         combine(claudeBackend.isCurrentChatActivelyRunning, claudeBackend.currentConversation, ::Pair),
         claudeBackend.conversations,
-        ai.antigem.data.jarvis.JarvisController.keepScreenAwake,
-        ai.antigem.data.jarvis.JarvisTasks.anyActive
+        kotlinx.coroutines.flow.flowOf(false),
+        kotlinx.coroutines.flow.flowOf(false)
     ) { (agyChats, instances), (claudeTurn, current), claudeChats, jarvis, tasks ->
         fun names(titles: List<String>): String {
             val shown = titles.map { "“${it.ifBlank { "Untitled chat" }.take(40)}”" }.take(2).joinToString(", ")
@@ -713,8 +713,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // files the app copied for this chat go with it (never the user's own files picked in Files)
         val copies = ai.antigem.data.files.AttachedFiles.takeCopiesOf(getApplication(), id)
         if (copies.isNotEmpty()) viewModelScope.launch(Dispatchers.IO) { ai.antigem.data.files.FileExplorerApi.delete(copies) }
-        // Jarvis forgets it too: a deleted Jarvis chat is replaced by a new one on the next message
-        ai.antigem.data.jarvis.JarvisController.onChatDeleted(id)
         // Agent memory: its history file goes too (memories it saved stay)
         ai.antigem.data.memory.MemorySync.onChatDeleted(id)
         // its home-screen shortcut is greyed out, and it leaves the app icon's menu
@@ -819,17 +817,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // an Antigravity cloud chat runs in Google's cloud, where these paths mean nothing: its files go with the
         // message itself (AgyChatBackend.sendMessage), so its text gets no file list
         val listed = if (currentConversation.value?.isCloud == true) emptyList() else refs
-        val jarvis = ai.antigem.data.jarvis.JarvisController
         val chatId = currentConversation.value?.id
-        // (EGM's commands tell a Jarvis chat to run the reviewers as task chats)
-        val typed = PromptExpansion.expand(content, jarvis = jarvis.isAttached && jarvis.isJarvisTarget(chatId))
+        // Jarvis dropped in v1 (ADR-008).
+        val typed = PromptExpansion.expand(content, jarvis = false)
         val expanded = if (listed.isEmpty()) typed
             else listOf(typed, ai.antigem.data.files.AttachedFiles.block(listed)).filter { it.isNotBlank() }.joinToString("\n\n")
-        // a Jarvis chat on screen: its message carries Jarvis' hidden note (or goes to the voice Jarvis chat as a typed turn)
-        val jarvisIntercepted = (if (jarvis.isAttached) jarvis.interceptScreenMessage(chatId, expanded) else expanded) ?: return true
         // a Teams member's chat: its turn notes go in front (no global context or Agent Memory: members have their own),
         // or the Team core sends it itself (a new DM's first message, a fresh start) and opens the chat
-        val intercepted = (if (jarvisIntercepted === expanded) ai.antigem.data.teams.TeamCore.interceptScreenMessage(chatId, expanded) else jarvisIntercepted)
+        val intercepted = ai.antigem.data.teams.TeamCore.interceptScreenMessage(chatId, expanded)
             ?: run { _attachments.value = emptyList(); return true }
         if (delivery == null) rememberCopies(chatId, refs)
         // a normal chat (a Jarvis chat carries its own guide instead): the app's global context goes in front
@@ -1243,25 +1238,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
      */
     val conversations: StateFlow<List<Conversation>> = combine(
         // Teams' own chats (a member's seat in a group, side chats, tasks) are not listed; DMs the user opened are
-        combine(allConversations, ai.antigem.data.agent.HiddenChats.hiddenFromList) { all, hidden ->
-            if (hidden.isEmpty()) all else all.filter { it.id !in hidden }
-        },
-        ai.antigem.data.jarvis.JarvisPreferences.chatIds, ai.antigem.data.jarvis.JarvisPreferences.enabled.state,
-        ai.antigem.data.jarvis.JarvisPreferences.jarvisInAll.state, ai.antigem.data.jarvis.JarvisManagers.managers
-    ) { all, jarvisIds, jarvisOn, inAll, managers ->
-        when {
-            !jarvisOn || jarvisIds.isEmpty() || inAll == "all" -> all
-            inAll == "text" -> all.filter { it.id !in jarvisIds || it.id in managers.keys }
-            else -> all.filter { it.id !in jarvisIds }
-        }
+        allConversations, ai.antigem.data.agent.HiddenChats.hiddenFromList
+    ) { all, hidden ->
+        if (hidden.isEmpty()) all else all.filter { it.id !in hidden }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** The Jarvis filter in the sidebar: the chats Jarvis opened. */
-    val jarvisConversations: StateFlow<List<Conversation>> = combine(
-        allConversations, ai.antigem.data.jarvis.JarvisPreferences.chatIds, ai.antigem.data.jarvis.JarvisPreferences.enabled.state
-    ) { all, jarvisIds, jarvisOn ->
-        if (!jarvisOn) emptyList() else all.filter { it.id in jarvisIds }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** Jarvis dropped in v1 (ADR-008). */
+    val jarvisConversations: StateFlow<List<Conversation>> = MutableStateFlow<List<Conversation>>(emptyList())
 
     private val _currentConversation = store.currentConversation
     val currentConversation: StateFlow<Conversation?> = _currentConversation.asStateFlow()
@@ -2130,7 +2113,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private fun queueTarget(): QueueTarget? {
         val c = store.currentConversation.value ?: return null
         if (c.readOnly || c.agent !in enabledAgents.value || ai.antigem.data.agent.HiddenChats.isQuiet(c.id) ||
-            ai.antigem.data.jarvis.JarvisController.isJarvisTarget(c.id) ||
             ai.antigem.data.teams.TeamCore.memberOfListedChat(c.id) != null) return null
         val backend = backendOf(c.agent)
         val available = when (c.agent) {

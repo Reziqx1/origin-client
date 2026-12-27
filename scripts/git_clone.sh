@@ -1,17 +1,15 @@
-#!/data/data/ai.antigem/files/usr/bin/bash
+#!/usr/bin/env bash
 # If invoked by a different shell or missing shebang interpreter, auto-detect and switch to bash
 if [ -z "${BASH_VERSION:-}" ]; then
     if [ -n "${PREFIX:-}" ] && [ -x "$PREFIX/bin/bash" ]; then
         exec "$PREFIX/bin/bash" "$0" "$@"
-    elif [ -x "/data/data/ai.antigem/files/usr/bin/bash" ]; then
-        exec "/data/data/ai.antigem/files/usr/bin/bash" "$0" "$@"
     elif command -v bash >/dev/null 2>&1; then
         exec bash "$0" "$@"
     fi
 fi
 
 # ==============================================================================
-# antiGem Git Repository Cloner
+# Origin Client Git Repository Cloner
 # Usage: git_clone <public https url> [folder name]
 # Clones into $HOME/<folder name>; the name defaults to the repository's name.
 # ==============================================================================
@@ -24,12 +22,13 @@ trim() {
     printf '%s' "$s"
 }
 
-HOME_DIR="${HOME:-/data/data/ai.antigem/files/home}"
+PREFIX_DIR="${PREFIX:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+HOME_DIR="${HOME:-$(dirname "$PREFIX_DIR")/home}"
 REPO_URL="$(trim "${1:-}")"
 FOLDER_NAME="$(trim "${2:-}")"
 
 echo "================================================"
-echo "        antiGem Git Repository Cloner           "
+echo "        Origin Client Git Repository Cloner      "
 echo "================================================"
 
 if [ -z "$REPO_URL" ]; then

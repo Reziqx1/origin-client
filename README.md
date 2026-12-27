@@ -27,6 +27,7 @@ Status: docs-first scaffold plus recovered AntiGem v2.0.9 baseline. M1 fork boot
 | [Research backlog](docs/06-research-backlog.md) | Open questions and concrete probes |
 | [ROM and runtime](docs/07-rom-and-runtime.md) | Device evidence, ROM policy, Android 17 constraints, runtime and provider stack |
 | [Supervised development](docs/08-supervised-development.md) | Bounded agent loop, review gates, CI, device validation, skills/MCPs |
+| [License inventory](docs/09-license-inventory.md) | Third-party components, licenses, sources and compliance follow-ups |
 | [Constraints](CONSTRAINTS.md) | Hard project constraints |
 
 ## Repository layout

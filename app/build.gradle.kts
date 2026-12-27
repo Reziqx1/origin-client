@@ -4,7 +4,7 @@
 // file + 1. A build makes the newest of the two (the higher version_code): the beta while it is newer, else the stable
 // release (an older beta block just stays in the file and nobody gets it). Installed stable apps read only the top
 // level; a beta app reads both and updates to the newer one (data/updater/AppUpdateManager.kt). The same rule names the
-// APKs and the GitHub release (scripts/release_version.py) and gives the bridge its version (agy_ide_bridge/pkg/buildinfo).
+// APKs and the GitHub release (scripts/release_version.sh) and gives the bridge its version (agy_ide_bridge/pkg/buildinfo).
 // The file's shape is checked here, when the build is configured; its version_codes against its git history by the
 // checkVersionJson task, before every build.
 val versionFile = rootProject.file("version.json")
@@ -123,19 +123,11 @@ fun hasChroot(buildType: String): Boolean = isX86 || when (chrootProp) {
     "false" -> false
     else -> buildType == "debug"
 }
-// The Network Interceptor engine (../netcap, Go, ~7.5 MB) is downloaded by the app the first time it is used, so most
-// users never carry it. netcap/release.json has its version; the release workflow (scripts/netcap_release/netcap_release.sh
-// ci) publishes netcap-v<version> when it's new and writes the SHA-256 of the published files into the file before the
-// APKs are built (locally: `netcap_release.sh pin`). Debug builds pack a fresh build of ../netcap instead
-// (assets/bin/netcap.xz, used when present). `-Pnetcap=download` leaves it out of a debug build (to test the
-// download), `-Pnetcap=bundle` packs it into a release build.
+// The Network Interceptor engine (../netcap) is dropped from v1 (ADR-008): no build packs or downloads it.
+// Keep the pin/version fields while the remaining Kotlin references are removed.
 val netcapProp = (findProperty("netcap") as String?)?.trim()?.lowercase()?.ifEmpty { null }
 require(netcapProp == null || netcapProp == "bundle" || netcapProp == "download") { "-Pnetcap must be bundle or download, not $netcapProp" }
-fun bundlesNetcap(buildType: String): Boolean = when (netcapProp) {
-    "bundle" -> true
-    "download" -> false
-    else -> buildType == "debug"
-}
+fun bundlesNetcap(buildType: String): Boolean = false
 val netcapPin: Map<*, *> = rootProject.file("netcap/release.json").let { f ->
     if (!f.exists()) throw GradleException("netcap/release.json is missing (the engine's pinned version)")
     StrictJson.parse(f.readText()) as? Map<*, *> ?: throw GradleException("netcap/release.json must be one JSON object")
@@ -146,7 +138,7 @@ val netcapArch = if (isX86) "amd64" else "arm64"
 val netcapAsset = (netcapPin["assets"] as? Map<*, *>)?.get(netcapArch) as? Map<*, *>
 val netcapSha256 = netcapAsset?.get("sha256") as? String
 val netcapSize = (netcapAsset?.get("size") as? Number)?.toLong() ?: 0L
-val netcapUrl = "https://github.com/antigem/antigem/releases/download/netcap-v$netcapVersion/netcap-$netcapVersion-android-$netcapArch.xz"
+val netcapUrl = ""
 
 // the APK's name suffix in a release: the in-app updater downloads the file of its own kind
 val apkSuffix = when {
@@ -161,9 +153,9 @@ android {
     compileSdkMinor = 1
     ndkVersion = libs.versions.androidNdk.get()
     defaultConfig {
-        applicationId = "ai.antigem"
+        applicationId = "originclnt"
         minSdk = 24
-        targetSdk = 28
+        targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersionName
         // The arm64 build's local environment (glibc, proot, IDE bridge, bootstrap) is arm64 only, but armeabi-v7a is
@@ -185,7 +177,7 @@ android {
 
     // the glibc runtime of this build's CPU (assets/glibc-min-<abi>.tar.xz)
     sourceSets.getByName("main").assets.srcDir("src/abi/$targetAbi/assets")
-    // a beta release is "AntiGem Beta" on the home screen (src/beta/res); debug builds stay "AntiGem Dev"
+    // a beta release is "Origin Client Beta" on the home screen (src/beta/res); debug builds stay "Origin Client Dev"
     if (isBetaBuild) sourceSets.getByName("release").res.srcDir("src/beta/res")
 
     signingConfigs {
@@ -198,19 +190,20 @@ android {
     }
 
     // Local ports differ per app so they can all run side by side: the old com.termux build uses 1234/1235/8765,
-    // release (ai.antigem) 1236/1237/8767, debug (ai.antidev, see androidComponents below) 1238/1239/8768
+    // upstream AntiGem used 1236/1237/8767 and 1238/1239/8768; Origin Client release (originclnt) uses
+    // 1240/1241/8770, debug (originclnd, see androidComponents below) 1242/1243/8771.
     buildTypes {
         debug {
-            buildConfigField("int", "BRIDGE_PORT", "1238")
-            buildConfigField("int", "HUB_PORT", "1239")
-            buildConfigField("int", "BROWSER_MCP_PORT", "8768")
+            buildConfigField("int", "BRIDGE_PORT", "1242")
+            buildConfigField("int", "HUB_PORT", "1243")
+            buildConfigField("int", "BROWSER_MCP_PORT", "8771")
             // the Linux bridge for the Ubuntu chroot is packed (see hasChroot)
             buildConfigField("boolean", "HAS_CHROOT", "${hasChroot("debug")}")
         }
         release {
-            buildConfigField("int", "BRIDGE_PORT", "1236")
-            buildConfigField("int", "HUB_PORT", "1237")
-            buildConfigField("int", "BROWSER_MCP_PORT", "8767")
+            buildConfigField("int", "BRIDGE_PORT", "1240")
+            buildConfigField("int", "HUB_PORT", "1241")
+            buildConfigField("int", "BROWSER_MCP_PORT", "8770")
             buildConfigField("boolean", "HAS_CHROOT", "${hasChroot("release")}")
             isMinifyEnabled = true
             isShrinkResources = true
@@ -223,8 +216,8 @@ android {
     }
 
     base {
-        // antiGem, antiGem-chroot or antiGem-x86_64
-        archivesName.set("antiGem$apkSuffix")
+        // originClient, originClient-chroot or originClient-x86_64
+        archivesName.set("originClient$apkSuffix")
     }
 
     compileOptions {
@@ -237,7 +230,6 @@ android {
     lint {
         checkReleaseBuilds = false
         abortOnError = false
-        disable += "ExpiredTargetSdkVersion"
     }
 
     buildFeatures {
@@ -503,24 +495,21 @@ val buildNetcap = tasks.register<Exec>("buildNetcap") {
     "-o", rawFile.absolutePath, "./cmd/netcap")
 }
 
-// A build that downloads the engine must pin the published file's SHA-256 (an APK without it could never get one).
-val checkNetcapPin = tasks.register("checkNetcapPin") {
-  val missing = netcapSha256 == null
-  val message = "netcap/release.json has no SHA-256 for the $netcapArch engine $netcapVersion, which this build downloads: " +
-    "the release workflow writes it (scripts/netcap_release/netcap_release.sh ci); for a local build run " +
-    "`bash scripts/netcap_release/netcap_release.sh pin`, or build with -Pnetcap=bundle"
-  doFirst { if (missing) throw GradleException(message) }
-}
-tasks.configureEach {
-  if ((name == "preReleaseBuild" && !bundlesNetcap("release")) || (name == "preDebugBuild" && !bundlesNetcap("debug"))) {
-    dependsOn(checkNetcapPin)
-  }
-}
+// Network Interceptor is dropped from v1 (ADR-008): no download pin is checked or published.
 
 // Builds before the download wrote the engine into src/main/assets/bin, where every build would package it: removed.
 val deleteLegacyNetcapAsset = tasks.register<Delete>("deleteLegacyNetcapAsset") {
   delete(layout.projectDirectory.file("src/main/assets/bin/netcap.xz"))
 }
+
+// GPLv3 license text and NOTICE are shipped inside the APK (assets/licenses/).
+val copyLegalNotices = tasks.register<Copy>("copyLegalNotices") {
+    from(rootProject.file("LICENSE"))
+    from(rootProject.file("NOTICE"))
+    into(layout.buildDirectory.dir("generated/legalAssets/licenses"))
+}
+android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/legalAssets").get().asFile)
+tasks.named("preBuild").configure { dependsOn(copyLegalNotices) }
 
 val copyScriptsToAssets = tasks.register<Copy>("copyScriptsToAssets") {
   from(layout.projectDirectory.file("../scripts/backup_bootstrap.sh")) {
@@ -773,7 +762,7 @@ val generateChangelog = tasks.register<GenerateChangelogTask>("generateChangelog
 // A value is a text ("Show more ({left} left)": {left} becomes a parameter) or plural forms
 // ({"one": "{count} file", "other": "{count} files"}: a function taking count first). The same en.json ships in the
 // APK: the language editor, language_mcp and the loader of other languages read the keys from it.
-// Adding texts: scripts/i18n/extract_strings.py (see its header).
+// Adding texts: edit en.json and the generated L object follows this file's keys.
 abstract class GenerateStringsTask : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -1145,11 +1134,10 @@ androidComponents {
         variant.sources.kotlin?.addGeneratedSourceDirectory(generateStrings, GenerateStringsTask::outputDir)
         variant.sources.kotlin?.addGeneratedSourceDirectory(generateSettingsIndex, GenerateSettingsIndexTask::outputDir)
 
-        // Debug builds are their own app, ai.antidev ("AntiGem Dev"), so they install next to the release one. It must
-        // have the length of com.termux (10): the Termux packages are rewritten for it byte for byte.
-        // TEMPORARY: x86_64 debug builds stay ai.antigem while the x86_64 rootfs is made on the emulator (its backup
-        // must have ai.antigem paths). Remove `&& !isX86` once that rootfs is hosted.
-        if (variant.buildType == "debug" && !isX86) variant.applicationId.set("ai.antidev")
+        // Debug builds are their own app, originclnd ("Origin Client Dev"), so they install next to the release one.
+        // Both ids (originclnt/originclnd) are exactly 10 characters like com.termux, so Termux packages rewrite
+        // byte for byte (ADR-002). All ABIs use the same debug id.
+        if (variant.buildType == "debug") variant.applicationId.set("originclnd")
 
         val amBuildType = if (variant.buildType == "release") "release" else "debug"
         val termuxAm = tasks.register<TermuxAmAssetTask>("termuxAm${variant.name.replaceFirstChar { it.uppercase() }}") {

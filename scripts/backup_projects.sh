@@ -1,26 +1,24 @@
-#!/data/data/ai.antigem/files/usr/bin/bash
+#!/usr/bin/env bash
 # If invoked by a different shell or missing shebang interpreter, auto-detect and switch to bash
 if [ -z "${BASH_VERSION:-}" ]; then
     if [ -n "${PREFIX:-}" ] && [ -x "$PREFIX/bin/bash" ]; then
         exec "$PREFIX/bin/bash" "$0" "$@"
-    elif [ -x "/data/data/ai.antigem/files/usr/bin/bash" ]; then
-        exec "/data/data/ai.antigem/files/usr/bin/bash" "$0" "$@"
     elif command -v bash >/dev/null 2>&1; then
         exec bash "$0" "$@"
     fi
 fi
 
 # ==============================================================================
-# antiGem IDE & AGY Projects Backup Packager
+# Origin Client Projects Backup Packager
 # ==============================================================================
 set -euo pipefail
 
-PREFIX_DIR="${PREFIX:-/data/data/ai.antigem/files/usr}"
-HOME_DIR="${HOME:-/data/data/ai.antigem/files/home}"
+PREFIX_DIR="${PREFIX:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+HOME_DIR="${HOME:-$(dirname "$PREFIX_DIR")/home}"
 TMP_ROOT="${TMPDIR:-${PREFIX_DIR}/tmp}"
 mkdir -p "$TMP_ROOT"
 
-BACKUP_DIR="/sdcard/Download/Antigem/backups"
+BACKUP_DIR="/sdcard/Download/OriginClient/backups"
 TIMESTAMP="$(date +"%Y-%m-%d-%H-%M-%S")"
 ZIP_BASENAME="projects_backup_${TIMESTAMP}.zip"
 OUTPUT_ZIP="${1:-${BACKUP_DIR}/${ZIP_BASENAME}}"
@@ -31,7 +29,7 @@ BACKUP_MODE="${2:-git}" # "git" (exclude ignored/node_modules) or "full" (raw ex
 shift 2 || true
 
 echo "================================================"
-echo "       antiGem Projects Backup Packager         "
+echo "       Origin Client Projects Backup Packager   "
 echo "================================================"
 echo "Output Archive : $OUTPUT_ZIP"
 echo "Backup Mode    : $BACKUP_MODE (git-aware / full)"
@@ -46,7 +44,7 @@ if [ $# -ge 2 ] && [ "$1" = "--paths-file" ]; then
     PATHS_FILE="$2"
     if [ -f "$PATHS_FILE" ]; then
         while IFS= read -r line || [ -n "$line" ]; do
-            line="$(echo "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+            line="$(printf '%s' "$line" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
             if [ -n "$line" ]; then
                 RAW_PATHS+=("$line")
             fi
@@ -60,161 +58,200 @@ else
     done
 fi
 
-STAGE_DIR="${TMP_ROOT}/antigem_project_stage_${TIMESTAMP}_$$"
+STAGE_DIR="${TMP_ROOT}/originclient_project_stage_${TIMESTAMP}_$$"
 rm -rf "$STAGE_DIR"
 mkdir -p "$STAGE_DIR/projects"
 
-# Use Python helper to normalize paths, filter out $HOME/root, detect hierarchies, and build manifest
 MANIFEST_FILE="$STAGE_DIR/antigem_project_manifest.json"
+ENTRIES_FILE="$STAGE_DIR/.manifest_entries.tmp"
+: > "$ENTRIES_FILE"
+FIRST_ENTRY=1
+ENTRY_COUNT=0
+ROOT_COUNT=0
+ROOT_PATHS=()
+ROOT_SUBDIRS=()
 
-python3 - <<PYEOF
-import os
-import sys
-import json
-import shutil
-import subprocess
-
-raw_paths = ${RAW_PATHS[@]+$(printf '%s\n' "${RAW_PATHS[@]}" | python3 -c 'import sys, json; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')}
-home_dir = os.path.abspath("$HOME_DIR")
-stage_dir = "$STAGE_DIR"
-backup_mode = "$BACKUP_MODE"
-manifest_file = "$MANIFEST_FILE"
-timestamp = "$TIMESTAMP"
-
-# 1. Normalize and filter paths (Exclude $HOME, /, /data/data/ai.antigem/files, empty)
-valid_paths = set()
-for p in raw_paths:
-    p = os.path.expanduser(p).strip()
-    if not p:
-        continue
-    abs_p = os.path.abspath(p)
-    # Exclude root directory and $HOME itself
-    if abs_p in ("/", home_dir, os.path.dirname(home_dir)):
-        print(f"⚠️ Skipping root/home path '{abs_p}' (Project backups must be specific project folders).")
-        continue
-    if os.path.isdir(abs_p):
-        valid_paths.add(abs_p)
-
-if not valid_paths:
-    print("❌ Error: No valid project directories selected for backup.")
-    sys.exit(1)
-
-# Sort paths by length so ancestors come first
-sorted_paths = sorted(list(valid_paths), key=lambda x: (len(x.split(os.sep)), x))
-
-# Determine roots vs nested paths
-packaged_roots = [] # List of (root_path, safe_subdir)
-manifest_entries = []
-
-for idx, p in enumerate(sorted_paths, 1):
-    proj_name = os.path.basename(p.rstrip(os.sep)) or f"project_{idx}"
-
-    # Check if p is inside an already packaged root
-    parent_root = None
-    for r_path, r_subdir in packaged_roots:
-        if p.startswith(r_path + os.sep):
-            parent_root = (r_path, r_subdir)
-            break
-
-    if parent_root:
-        # Child project is already inside parent_root
-        r_path, r_subdir = parent_root
-        rel_subpath = os.path.relpath(p, r_path)
-        backup_subpath = os.path.join("projects", r_subdir, rel_subpath)
-        print(f"  • Project '{proj_name}' ({p}) is inside already selected parent '{os.path.basename(r_path)}'.")
-        print(f"    -> Referencing within parent archive at '{backup_subpath}' without duplicate copy.")
-        manifest_entries.append({
-            "name": proj_name,
-            "original_path": p,
-            "backup_subpath": backup_subpath,
-            "parent_root": r_path
-        })
-    else:
-        # Independent root project
-        safe_subdir = f"proj_{len(packaged_roots) + 1}_{proj_name}"
-        target_stage_proj = os.path.join(stage_dir, "projects", safe_subdir)
-        os.makedirs(target_stage_proj, exist_ok=True)
-        packaged_roots.append((p, safe_subdir))
-
-        print(f"  • Packaging independent project [{len(packaged_roots)}] '{proj_name}' from '{p}'...")
-
-        if backup_mode == "git" and os.path.isdir(os.path.join(p, ".git")):
-            print("      Using git-aware packaging (excluding gitignore & untracked ignored items)...")
-            try:
-                # Use git ls-files to copy only tracked + non-ignored files
-                git_proc = subprocess.Popen(
-                    ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
-                    cwd=p,
-                    stdout=subprocess.PIPE
-                )
-                tar_create = subprocess.Popen(
-                    ["tar", "--null", "-T", "-", "-cf", "-"],
-                    cwd=p,
-                    stdin=git_proc.stdout,
-                    stdout=subprocess.PIPE
-                )
-                tar_extract = subprocess.Popen(
-                    ["tar", "-xf", "-"],
-                    cwd=target_stage_proj,
-                    stdin=tar_create.stdout
-                )
-                git_proc.stdout.close()
-                tar_create.stdout.close()
-                tar_extract.communicate()
-            except Exception as e:
-                print(f"      Git archive pipe fallback: {e}")
-                # Fallback copy
-                shutil.copytree(p, target_stage_proj, symlinks=True, dirs_exist_ok=True)
-
-            # Copy essential .git config, HEAD, and refs metadata
-            git_dir = os.path.join(p, ".git")
-            stage_git_dir = os.path.join(target_stage_proj, ".git")
-            os.makedirs(stage_git_dir, exist_ok=True)
-            for meta_f in ("config", "HEAD", "description"):
-                src_f = os.path.join(git_dir, meta_f)
-                if os.path.isfile(src_f):
-                    shutil.copy2(src_f, stage_git_dir)
-            refs_dir = os.path.join(git_dir, "refs")
-            if os.path.isdir(refs_dir):
-                shutil.copytree(refs_dir, os.path.join(stage_git_dir, "refs"), symlinks=True, dirs_exist_ok=True)
-        elif backup_mode == "git":
-            print("      Non-git directory: copying with exclusion of node_modules and build caches...")
-            def ignore_patterns(src, names):
-                ignored = set()
-                for name in names:
-                    if name in ("node_modules", ".venv", "venv", "__pycache__", ".next", ".turbo", ".gradle", "target", "build", ".cache"):
-                        ignored.add(name)
-                    elif name.endswith((".sock", ".pyc", ".log")):
-                        ignored.add(name)
-                return ignored
-            shutil.copytree(p, target_stage_proj, symlinks=True, ignore=ignore_patterns, dirs_exist_ok=True)
-        else:
-            print("      Full raw archive: copying all files, symlinks and permissions...")
-            shutil.copytree(p, target_stage_proj, symlinks=True, dirs_exist_ok=True)
-
-        manifest_entries.append({
-            "name": proj_name,
-            "original_path": p,
-            "backup_subpath": os.path.join("projects", safe_subdir)
-        })
-
-manifest = {
-    "version": 1,
-    "timestamp": timestamp,
-    "backup_mode": backup_mode,
-    "total_projects": len(manifest_entries),
-    "projects": manifest_entries
+canon_path() {
+    if command -v realpath >/dev/null 2>&1; then
+        realpath -m -- "$1" 2>/dev/null && return 0
+    fi
+    case "$1" in
+        /*) printf '%s\n' "$1" ;;
+        *) printf '%s/%s\n' "$PWD" "$1" ;;
+    esac
 }
 
-with open(manifest_file, "w", encoding="utf-8") as f:
-    json.dump(manifest, f, indent=2)
+json_escape() {
+    printf '%s' "$1" | awk '
+    BEGIN { RS = "\0" }
+    {
+        gsub(/\\/, "\\\\")
+        gsub(/"/, "\\\"")
+        gsub(/\t/, "\\t")
+        gsub(/\r/, "")
+        gsub(/\n/, "\\n")
+        printf "%s", $0
+    }'
+}
 
-print(f"\n✅ Successfully prepared {len(manifest_entries)} projects for packaging.")
-PYEOF
+append_entry() {
+    local name="$1" orig="$2" subpath="$3" parent="$4"
+    ENTRY_COUNT=$((ENTRY_COUNT + 1))
+    if [ "$FIRST_ENTRY" -eq 1 ]; then
+        FIRST_ENTRY=0
+    else
+        printf ',\n' >> "$ENTRIES_FILE"
+    fi
+    {
+        printf '    {\n'
+        printf '      "name": "%s",\n' "$(json_escape "$name")"
+        printf '      "original_path": "%s",\n' "$(json_escape "$orig")"
+        if [ -n "$parent" ]; then
+            printf '      "backup_subpath": "%s",\n' "$(json_escape "$subpath")"
+            printf '      "parent_root": "%s"\n' "$(json_escape "$parent")"
+        else
+            printf '      "backup_subpath": "%s"\n' "$(json_escape "$subpath")"
+        fi
+        printf '    }'
+    } >> "$ENTRIES_FILE"
+}
+
+HOME_REAL="$(canon_path "$HOME_DIR")"
+HOME_PARENT="$(dirname "$HOME_REAL")"
+
+# 1. Normalize and filter paths (exclude $HOME, its parent and /, require a directory)
+VALID_PATHS=()
+declare -A SEEN_PATHS=()
+for raw in "${RAW_PATHS[@]}"; do
+    p="$raw"
+    case "$p" in
+        "~") p="$HOME_DIR" ;;
+        "~/"*) p="${HOME_DIR}/${p#\~/}" ;;
+    esac
+    p="$(printf '%s' "$p" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+    [ -n "$p" ] || continue
+    if [ ! -d "$p" ]; then
+        continue
+    fi
+    abs="$(cd -- "$p" 2>/dev/null && pwd -P)" || continue
+    if [ "$abs" = "/" ] || [ "$abs" = "$HOME_REAL" ] || [ "$abs" = "$HOME_PARENT" ]; then
+        echo "⚠️ Skipping root/home path '$abs' (Project backups must be specific project folders)."
+        continue
+    fi
+    if [ -z "${SEEN_PATHS[$abs]+x}" ]; then
+        SEEN_PATHS["$abs"]=1
+        VALID_PATHS+=("$abs")
+    fi
+done
+
+if [ ${#VALID_PATHS[@]} -eq 0 ]; then
+    echo "❌ Error: No valid project directories selected for backup."
+    rm -rf "$STAGE_DIR"
+    exit 1
+fi
+
+# Ancestors first so nested projects are stored only inside their parent
+while IFS=$'\t' read -r _ p; do
+    [ -n "$p" ] || continue
+    proj_name="$(basename "$p")"
+    [ -n "$proj_name" ] || proj_name="project_$((ROOT_COUNT + 1))"
+
+    parent_root=""
+    parent_subdir=""
+    for i in "${!ROOT_PATHS[@]}"; do
+        r="${ROOT_PATHS[$i]}"
+        case "$p" in
+            "$r"/*)
+                parent_root="$r"
+                parent_subdir="${ROOT_SUBDIRS[$i]}"
+                break
+                ;;
+        esac
+    done
+
+    if [ -n "$parent_root" ]; then
+        rel_subpath="${p#"$parent_root"/}"
+        backup_subpath="projects/${parent_subdir}/${rel_subpath}"
+        echo "  • Project '$proj_name' ($p) is inside already selected parent '$(basename "$parent_root")'."
+        echo "    -> Referencing within parent archive at '$backup_subpath' without duplicate copy."
+        append_entry "$proj_name" "$p" "$backup_subpath" "$parent_root"
+        continue
+    fi
+
+    ROOT_COUNT=$((ROOT_COUNT + 1))
+    safe_subdir="proj_${ROOT_COUNT}_${proj_name}"
+    target_stage_proj="${STAGE_DIR}/projects/${safe_subdir}"
+    mkdir -p "$target_stage_proj"
+    ROOT_PATHS+=("$p")
+    ROOT_SUBDIRS+=("$safe_subdir")
+
+    echo "  • Packaging independent project [${ROOT_COUNT}] '$proj_name' from '$p'..."
+
+    if [ "$BACKUP_MODE" = "git" ] && [ -d "$p/.git" ]; then
+        echo "      Using git-aware packaging (excluding gitignore & untracked ignored items)..."
+        if ! (
+            cd "$p" &&
+            git ls-files --cached --others --exclude-standard -z |
+                tar --null -T - -cf - |
+                tar -xf - -C "$target_stage_proj"
+        ); then
+            echo "      Git archive pipe fallback: copying all files"
+            rm -rf "$target_stage_proj"
+            mkdir -p "$target_stage_proj"
+            tar -cf - -C "$p" . | tar -xf - -C "$target_stage_proj"
+        fi
+        # essential git metadata (config, HEAD, refs)
+        if [ -d "$p/.git" ]; then
+            mkdir -p "$target_stage_proj/.git"
+            for meta_f in config HEAD description; do
+                if [ -f "$p/.git/$meta_f" ]; then
+                    cp -a "$p/.git/$meta_f" "$target_stage_proj/.git/$meta_f"
+                fi
+            done
+            if [ -d "$p/.git/refs" ]; then
+                mkdir -p "$target_stage_proj/.git/refs"
+                cp -a "$p/.git/refs/." "$target_stage_proj/.git/refs/"
+            fi
+        fi
+    elif [ "$BACKUP_MODE" = "git" ]; then
+        echo "      Non-git directory: copying with exclusion of node_modules and build caches..."
+        tar \
+            --exclude=node_modules --exclude=.venv --exclude=venv --exclude=__pycache__ \
+            --exclude=.next --exclude=.turbo --exclude=.gradle --exclude=target --exclude=build \
+            --exclude=.cache --exclude='*.sock' --exclude='*.pyc' --exclude='*.log' \
+            -cf - -C "$p" . | tar -xf - -C "$target_stage_proj"
+    else
+        echo "      Full raw archive: copying all files, symlinks and permissions..."
+        tar -cf - -C "$p" . | tar -xf - -C "$target_stage_proj"
+    fi
+
+    append_entry "$proj_name" "$p" "projects/${safe_subdir}" ""
+done < <(
+    for p in "${VALID_PATHS[@]}"; do
+        depth="$(awk -v s="$p" 'BEGIN { n = split(s, a, "/"); print n }')"
+        printf '%s\t%s\n' "$depth" "$p"
+    done | sort -t $'\t' -k1,1n -k2,2
+)
+
+{
+    printf '{\n'
+    printf '  "version": 1,\n'
+    printf '  "timestamp": "%s",\n' "$(json_escape "$TIMESTAMP")"
+    printf '  "backup_mode": "%s",\n' "$(json_escape "$BACKUP_MODE")"
+    printf '  "total_projects": %d,\n' "$ENTRY_COUNT"
+    printf '  "projects": [\n'
+    cat "$ENTRIES_FILE"
+    printf '\n  ]\n'
+    printf '}\n'
+} > "$MANIFEST_FILE"
+rm -f "$ENTRIES_FILE"
+
+echo ""
+echo "✅ Successfully prepared ${ROOT_COUNT} projects for packaging."
 
 echo ""
 echo "[2/3] Compressing into zip archive..."
-TEMP_ZIP="${TMP_ROOT}/antigem_projects_bundle_${TIMESTAMP}_$$.zip"
+TEMP_ZIP="${TMP_ROOT}/originclient_projects_bundle_${TIMESTAMP}_$$.zip"
 rm -f "$TEMP_ZIP"
 
 TOTAL_ITEMS=$( { find "$STAGE_DIR" 2>/dev/null || true; } | wc -l)

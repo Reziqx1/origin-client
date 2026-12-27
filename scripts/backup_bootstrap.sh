@@ -1,10 +1,8 @@
-#!/data/data/ai.antigem/files/usr/bin/bash
+#!/usr/bin/env bash
 # If invoked by a different shell or missing shebang interpreter, auto-detect and switch to bash
 if [ -z "${BASH_VERSION:-}" ]; then
     if [ -n "${PREFIX:-}" ] && [ -x "$PREFIX/bin/bash" ]; then
         exec "$PREFIX/bin/bash" "$0" "$@"
-    elif [ -x "/data/data/ai.antigem/files/usr/bin/bash" ]; then
-        exec "/data/data/ai.antigem/files/usr/bin/bash" "$0" "$@"
     elif command -v bash >/dev/null 2>&1; then
         exec bash "$0" "$@"
     fi
@@ -15,11 +13,11 @@ fi
 #
 # Usage: backup_bootstrap [--include-secrets] [output.zip | output-folder]
 #   --include-secrets  also back up SSH keys, sign-ins (agent and GitHub logins) and shell history
-#   output-folder      save bootrapz_<time>.zip in this folder (default: Download/Antigem/backups)
+#   output-folder      save bootrapz_<time>.zip in this folder (default: Download/OriginClient/backups)
 #
 # The zip is written as <output>.partial, tested entry by entry (unzip -t), and only then renamed to <output>:
-# a file named *.zip in the backups folder is always a complete, readable backup. Restore it in AntiGem's
-# installer ("From a ZIP file"); a backup made in the com.termux app is rewritten for ai.antigem there.
+# a file named *.zip in the backups folder is always a complete, readable backup. Restore it in Origin Client's
+# installer ("From a ZIP file"); a backup made in the com.termux app is rewritten for the app package there.
 # Works in both apps: paths come from $PREFIX/$HOME, else from where this script is installed.
 # ==============================================================================
 set -euo pipefail
@@ -39,7 +37,7 @@ for arg in "$@"; do
     esac
 done
 
-BACKUP_DIR="/sdcard/Download/Antigem/backups"
+BACKUP_DIR="/sdcard/Download/OriginClient/backups"
 TIMESTAMP="$(date +"%Y-%m-%d-%H-%M-%S")"
 OUTPUT_ZIP="${OUTPUT_ZIP:-${BACKUP_DIR}/bootrapz_${TIMESTAMP}.zip}"
 # a folder (the one picked in Settings → Backups): the backup gets its usual name in it
@@ -58,7 +56,7 @@ echo "Timestamp  : $TIMESTAMP"
 if [ "$INCLUDE_SECRETS" = 1 ]; then
     echo "Secrets    : INCLUDED (SSH keys, sign-ins, shell history)"
 else
-    echo "Secrets    : left out (SSH and GPG keys, agent and cloud logins, AntiGem's keys and tokens, agent MCP"
+    echo "Secrets    : left out (SSH and GPG keys, agent and cloud logins, Origin Client's keys and tokens, agent MCP"
     echo "             configs, bridge logs, shell history). Make the backup with secrets to keep them."
 fi
 echo "========================================"
@@ -77,7 +75,7 @@ if [ ! -d "$FILES_DIR/usr" ] || [ ! -d "$FILES_DIR/home" ]; then
 fi
 
 if ! mkdir -p "$(dirname "$OUTPUT_ZIP")" 2>/dev/null || [ ! -w "$(dirname "$OUTPUT_ZIP")" ]; then
-    echo -e "\n\033[1;31m[ERROR]\033[0m Can't write to $(dirname "$OUTPUT_ZIP"). Allow AntiGem's storage access, or pick another folder." >&2
+    echo -e "\n\033[1;31m[ERROR]\033[0m Can't write to $(dirname "$OUTPUT_ZIP"). Allow Origin Client's storage access, or pick another folder." >&2
     exit 1
 fi
 

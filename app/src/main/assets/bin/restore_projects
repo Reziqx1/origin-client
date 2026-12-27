@@ -1,22 +1,20 @@
-#!/data/data/ai.antigem/files/usr/bin/bash
+#!/usr/bin/env bash
 # If invoked by a different shell or missing shebang interpreter, auto-detect and switch to bash
 if [ -z "${BASH_VERSION:-}" ]; then
     if [ -n "${PREFIX:-}" ] && [ -x "$PREFIX/bin/bash" ]; then
         exec "$PREFIX/bin/bash" "$0" "$@"
-    elif [ -x "/data/data/ai.antigem/files/usr/bin/bash" ]; then
-        exec "/data/data/ai.antigem/files/usr/bin/bash" "$0" "$@"
     elif command -v bash >/dev/null 2>&1; then
         exec bash "$0" "$@"
     fi
 fi
 
 # ==============================================================================
-# antiGem IDE & AGY Projects Restorer
+# Origin Client Projects Restorer
 # ==============================================================================
 set -euo pipefail
 
-PREFIX_DIR="${PREFIX:-/data/data/ai.antigem/files/usr}"
-HOME_DIR="${HOME:-/data/data/ai.antigem/files/home}"
+PREFIX_DIR="${PREFIX:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+HOME_DIR="${HOME:-$(dirname "$PREFIX_DIR")/home}"
 TMP_ROOT="${TMPDIR:-${PREFIX_DIR}/tmp}"
 mkdir -p "$TMP_ROOT"
 
@@ -26,7 +24,7 @@ CONFLICT_STRATEGY="${2:-bak}" # "bak" (move existing to .bak.<timestamp>) or "ov
 CUSTOM_RESTORE_DIR="${3:-}"
 
 echo "================================================"
-echo "       antiGem Projects Archive Restorer        "
+echo "       Origin Client Projects Restorer          "
 echo "================================================"
 echo "Input Archive     : ${INPUT_ZIP:-<none>}"
 echo "Conflict Strategy : $CONFLICT_STRATEGY (bak / overwrite)"
@@ -47,7 +45,7 @@ if [ ! -f "$INPUT_ZIP" ]; then
     exit 1
 fi
 
-STAGE_DIR="${TMP_ROOT}/antigem_restore_stage_${TIMESTAMP}_$$"
+STAGE_DIR="${TMP_ROOT}/originclient_restore_stage_${TIMESTAMP}_$$"
 rm -rf "$STAGE_DIR"
 mkdir -p "$STAGE_DIR"
 
@@ -87,129 +85,232 @@ unzip -o -q "$INPUT_ZIP" -d "$STAGE_DIR"
 # 4. Restore each project to its designated directory
 echo "[4/4] Restoring project workspaces..."
 
-# Run python parser
-python3 - <<PYEOF
-import json
-import os
-import shutil
-import sys
+canon_path() {
+    local p="$1"
+    if command -v realpath >/dev/null 2>&1; then
+        realpath -m -- "$p" 2>/dev/null && return 0
+    fi
+    case "$p" in
+        /*) ;;
+        *) p="$PWD/$p" ;;
+    esac
+    awk -v p="$p" 'BEGIN {
+        n = split(p, a, "/");
+        k = 0;
+        for (i = 1; i <= n; i++) {
+            if (a[i] == "" || a[i] == ".") continue;
+            if (a[i] == "..") { if (k > 0) k--; continue; }
+            stack[++k] = a[i];
+        }
+        out = "";
+        for (i = 1; i <= k; i++) out = out "/" stack[i];
+        print (out == "" ? "/" : out);
+    }'
+}
 
-stage_dir = "$STAGE_DIR"
-manifest_path = "$MANIFEST_FILE"
-conflict_strategy = "$CONFLICT_STRATEGY"
-custom_root = "$CUSTOM_RESTORE_DIR"
-timestamp = "$TIMESTAMP"
+# Escape types for awk: basic JSON string escapes; \uXXXX decodes ASCII (other code points become '?')
+parse_manifest() {
+    awk '
+    function trim(s) {
+        sub(/^[ \t\r\n]+/, "", s)
+        sub(/[ \t\r\n]+$/, "", s)
+        return s
+    }
+    function unesc(s,    out, i, n, c, nc, hex, code, k) {
+        out = ""
+        n = length(s)
+        for (i = 1; i <= n; i++) {
+            c = substr(s, i, 1)
+            if (c == "\\" && i < n) {
+                i++
+                nc = substr(s, i, 1)
+                if (nc == "n") out = out "\n"
+                else if (nc == "t") out = out "\t"
+                else if (nc == "r") out = out "\r"
+                else if (nc == "b") out = out "\b"
+                else if (nc == "f") out = out "\f"
+                else if (nc == "u") {
+                    hex = tolower(substr(s, i + 1, 4))
+                    i += 4
+                    code = 0
+                    for (k = 1; k <= 4; k++) {
+                        code = code * 16 + index("0123456789abcdef", substr(hex, k, 1)) - 1
+                    }
+                    if (code >= 32 && code < 127) out = out sprintf("%c", code)
+                    else out = out "?"
+                } else out = out nc
+            } else {
+                out = out c
+            }
+        }
+        return out
+    }
+    function field(line,    t, i, v) {
+        t = trim(line)
+        i = index(t, ":")
+        if (!i) return ""
+        v = trim(substr(t, i + 1))
+        if (substr(v, 1, 1) != "\"") return ""
+        v = substr(v, 2)
+        sub(/,[ \t]*$/, "", v)
+        if (substr(v, length(v), 1) == "\"") v = substr(v, 1, length(v) - 1)
+        return unesc(v)
+    }
+    function emit(    n) {
+        if (name == "" && orig == "" && subp == "") return
+        n = split(orig, parts, "/")
+        printf "%s\037%s\037%s\037%d\n", name, orig, subp, n
+    }
+    BEGIN { inproj = 0; inobj = 0; name = ""; orig = ""; subp = "" }
+    {
+        t = trim($0)
+        if (t ~ /^"projects"[ \t]*:[ \t]*\[/) { inproj = 1; next }
+        if (!inproj) next
+        if (t ~ /^\]/) { if (inobj) { emit(); inobj = 0 } inproj = 0; next }
+        if (t ~ /^[\{,]/) {
+            sub(/^,/, "", t); t = trim(t)
+            if (t ~ /^\{/) { inobj = 1; name = ""; orig = ""; subp = ""; next }
+        }
+        if (t ~ /^\}/) { if (inobj) { emit(); inobj = 0 }; next }
+        if (!inobj) next
+        if (t ~ /^"name"[ \t]*:/) name = field(t)
+        else if (t ~ /^"original_path"[ \t]*:/) orig = field(t)
+        else if (t ~ /^"backup_subpath"[ \t]*:/) subp = field(t)
+    }
+    END { if (inobj) emit() }
+    ' "$1"
+}
 
-try:
-    with open(manifest_path, 'r', encoding='utf-8') as f:
-        data = json.load(f)
-except Exception as e:
-    print(f"❌ Failed to parse manifest: {e}")
-    sys.exit(1)
+HOME_REAL="$(canon_path "$HOME_DIR")"
+STAGE_REAL="$(canon_path "$STAGE_DIR")"
 
-projects = data.get("projects", [])
-if not projects:
-    print("❌ No projects listed in manifest!")
-    sys.exit(1)
+inside() { # <path> <root>
+    [ "$1" = "$2" ] && return 0
+    case "$1" in
+        "$2"/*) return 0 ;;
+    esac
+    return 1
+}
 
-home_real = os.path.realpath(os.path.expanduser("~"))
-stage_real = os.path.realpath(stage_dir)
+allowed_dest() {
+    local rp
+    rp="$(canon_path "$1")"
+    local rel part root r
+    if inside "$rp" "$HOME_REAL"; then
+        [ "$rp" != "$HOME_REAL" ] || return 1
+        rel="${rp#"$HOME_REAL"/}"
+        local -a parts=()
+        IFS='/' read -r -a parts <<< "$rel"
+        for part in "${parts[@]}"; do
+            case "$part" in
+                .*) return 1 ;;
+            esac
+        done
+        return 0
+    fi
+    for root in /sdcard /storage; do
+        r="$(canon_path "$root")"
+        if inside "$rp" "$r" && [ "$rp" != "$r" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
 
-def inside(path, root):
-    return path == root or path.startswith(root + os.sep)
+RESTORED_ROOTS=()
+idx=0
+TOTAL_ENTRIES="$(parse_manifest "$MANIFEST_FILE" | wc -l | tr -d ' ')"
 
-def allowed_dest(path):
-    """A project goes into the home folder (never the home itself or a hidden folder such as ~/.ssh, ~/.claude,
-    ~/.gemini: their files are logins or configs that run commands) or into shared storage."""
-    rp = os.path.realpath(path)
-    if inside(rp, home_real):
-        rel = os.path.relpath(rp, home_real)
-        return rel != "." and not any(part.startswith(".") for part in rel.split(os.sep))
-    for root in ("/sdcard", "/storage"):
-        r = os.path.realpath(root)
-        if inside(rp, r) and rp != r:
-            return True
-    return False
+if [ "$TOTAL_ENTRIES" -eq 0 ]; then
+    echo "❌ No projects listed in manifest!"
+    rm -rf "$STAGE_DIR"
+    exit 1
+fi
 
-# Sort projects so parents are restored before children
-sorted_projects = sorted(projects, key=lambda x: (len(x.get("original_path", "").split(os.sep)), x.get("name", "")))
-restored_roots = []
+while IFS=$'\037' read -r raw_name orig_path backup_subpath depth; do
+    [ -n "${raw_name}${orig_path}${backup_subpath}" ] || continue
+    idx=$((idx + 1))
 
-for idx, proj in enumerate(sorted_projects, 1):
     # the manifest comes from the archive: a name is only a folder name, never a path
-    name = os.path.basename(str(proj.get("name") or "").strip().rstrip("/")).lstrip(".") or f"project_{idx}"
-    orig_path = str(proj.get("original_path") or "")
-    subpath = str(proj.get("backup_subpath") or "")
+    raw_name="$(printf '%s' "$raw_name" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's|/*$||')"
+    name="${raw_name##*/}"
+    while [[ "$name" == .* ]]; do
+        name="${name#.}"
+    done
+    if [ -z "$name" ]; then
+        name="project_${idx}"
+    fi
 
-    # Determine destination path
-    if custom_root:
-        dest_path = os.path.join(custom_root, name)
-    elif orig_path:
-        dest_path = orig_path
-    else:
-        dest_path = os.path.expanduser(f"~/{name}")
+    if [ -n "$CUSTOM_RESTORE_DIR" ]; then
+        dest="${CUSTOM_RESTORE_DIR}/${name}"
+    elif [ -n "$orig_path" ]; then
+        dest="$orig_path"
+    else
+        dest="${HOME_DIR}/${name}"
+    fi
+    dest="$(canon_path "$dest")"
 
-    dest_path = os.path.abspath(dest_path)
-    if not custom_root and not allowed_dest(dest_path):
-        safe_dest = os.path.join(home_real, f"restored_projects_{timestamp}", name)
-        print(f"  ⚠️ '{name}': '{dest_path}' is not a project folder (hidden or outside home and shared storage): restoring it to '{safe_dest}' instead")
-        dest_path = safe_dest
+    if [ -z "$CUSTOM_RESTORE_DIR" ] && ! allowed_dest "$dest"; then
+        safe_dest="${HOME_REAL}/restored_projects_${TIMESTAMP}/${name}"
+        echo "  ⚠️ '${name}': '${dest}' is not a project folder (hidden or outside home and shared storage): restoring it to '${safe_dest}' instead"
+        dest="$safe_dest"
+    fi
 
-    # Check if dest_path is already inside an already restored parent
-    is_under_restored_parent = False
-    for parent_p in restored_roots:
-        if dest_path.startswith(parent_p + os.sep):
-            is_under_restored_parent = True
-            break
-
-    if is_under_restored_parent:
-        print(f"  • [{idx}/{len(sorted_projects)}] '{name}' is inside restored parent workspace -> Registered at '{dest_path}'")
-        print(f"RESTORED_PROJECT:{dest_path}:{name}")
+    is_under_restored_parent=0
+    for parent_p in "${RESTORED_ROOTS[@]+"${RESTORED_ROOTS[@]}"}"; do
+        case "$dest" in
+            "$parent_p"/*)
+                is_under_restored_parent=1
+                break
+                ;;
+        esac
+    done
+    if [ "$is_under_restored_parent" -eq 1 ]; then
+        echo "  • [${idx}/${TOTAL_ENTRIES}] '${name}' is inside restored parent workspace -> Registered at '${dest}'"
+        echo "RESTORED_PROJECT:${dest}:${name}"
         continue
+    fi
 
-    source_path = os.path.realpath(os.path.join(stage_dir, subpath))
-    # only files from this archive: an absolute or ../ path would copy any folder (e.g. ~/.ssh) out to the destination
-    if not subpath or os.path.isabs(subpath) or not inside(source_path, stage_real) or source_path == stage_real:
-        print(f"⚠️ Skipping {name}: its folder in the archive ('{subpath}') is outside the archive")
+    if [ -z "$backup_subpath" ] || [[ "$backup_subpath" == /* ]]; then
+        echo "⚠️ Skipping ${name}: its folder in the archive ('${backup_subpath}') is outside the archive"
         continue
-    if not os.path.exists(source_path):
-        print(f"⚠️ Source directory for {name} missing in archive: {source_path}")
+    fi
+    source_path="$(canon_path "${STAGE_DIR}/${backup_subpath}")"
+    # only files from this archive: a ../ or symlink escape would copy any folder (e.g. ~/.ssh) out to the destination
+    if ! inside "$source_path" "$STAGE_REAL" || [ "$source_path" = "$STAGE_REAL" ]; then
+        echo "⚠️ Skipping ${name}: its folder in the archive ('${backup_subpath}') is outside the archive"
         continue
+    fi
+    if [ ! -e "$source_path" ]; then
+        echo "⚠️ Source directory for ${name} missing in archive: ${source_path}"
+        continue
+    fi
 
-    print(f"  • Restoring [{idx}/{len(sorted_projects)}] '{name}' -> '{dest_path}'")
+    echo "  • Restoring [${idx}/${TOTAL_ENTRIES}] '${name}' -> '${dest}'"
 
-    if os.path.exists(dest_path):
-        if conflict_strategy == "bak":
-            bak_path = f"{dest_path}.bak.{timestamp}"
-            print(f"    📦 Existing directory backed up to: {bak_path}")
-            shutil.move(dest_path, bak_path)
-            os.makedirs(dest_path, exist_ok=True)
-            for item in os.listdir(source_path):
-                s = os.path.join(source_path, item)
-                d = os.path.join(dest_path, item)
-                if os.path.isdir(s):
-                    shutil.copytree(s, d, symlinks=True, dirs_exist_ok=True)
-                else:
-                    shutil.copy2(s, d)
-        else:
-            print(f"    ⚡ Overwriting files in existing directory: {dest_path}")
-            os.makedirs(dest_path, exist_ok=True)
-            for item in os.listdir(source_path):
-                s = os.path.join(source_path, item)
-                d = os.path.join(dest_path, item)
-                if os.path.isdir(s):
-                    shutil.copytree(s, d, symlinks=True, dirs_exist_ok=True)
-                else:
-                    shutil.copy2(s, d)
-    else:
-        os.makedirs(os.path.dirname(dest_path), exist_ok=True)
-        shutil.copytree(source_path, dest_path, symlinks=True, dirs_exist_ok=True)
+    if [ -e "$dest" ]; then
+        if [ "$CONFLICT_STRATEGY" = "bak" ]; then
+            bak_path="${dest}.bak.${TIMESTAMP}"
+            echo "    📦 Existing directory backed up to: ${bak_path}"
+            mv "$dest" "$bak_path"
+            mkdir -p "$dest"
+            cp -a "${source_path}/." "${dest}/"
+        else
+            echo "    ⚡ Overwriting files in existing directory: ${dest}"
+            mkdir -p "$dest"
+            cp -a "${source_path}/." "${dest}/"
+        fi
+    else
+        mkdir -p "$(dirname "$dest")"
+        cp -a "$source_path" "$dest"
+    fi
 
-    restored_roots.append(dest_path)
-    print(f"    ✅ Successfully restored '{name}'")
-    print(f"RESTORED_PROJECT:{dest_path}:{name}")
-
-PYEOF
+    RESTORED_ROOTS+=("$dest")
+    echo "    ✅ Successfully restored '${name}'"
+    echo "RESTORED_PROJECT:${dest}:${name}"
+done < <(
+    parse_manifest "$MANIFEST_FILE" | sort -t $'\037' -k4,4n -k1,1
+)
 
 # Cleanup staging directory
 rm -rf "$STAGE_DIR"
