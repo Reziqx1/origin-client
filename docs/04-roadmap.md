@@ -29,7 +29,7 @@ Milestones are gates, not dates. Each one ends with something testable on the iQ
 - Python removed: 18 tracked `.py` scripts deleted; release/backup/Python-dependent scripts rewritten in shell (Node only in legacy `docs/chat_fixes/phase0/gen_dsh.sh`). Backup/restore host self-test passed.
 - Build config: `targetSdk = 37`, `compileSdk = 37`, `compileSdkMinor = 1`, NDK `27.1.12297006`, FGS `specialUse` with explicit subtype.
 - Licensing: `NOTICE` added and full inventory in `docs/09-license-inventory.md`; LICENSE/NOTICE bundled via generated assets.
-- CI: `.github/workflows/ci.yml` added (debug build + unit tests + apksigner verify + artifact); workflow unrun, `platforms;android-37.1` package install and debug signing remain to be validated.
+- CI: `.github/workflows/ci.yml` added (debug build + unit tests + apksigner verify + artifact); SDK/platform install fixed, manifest merge fixed with dotted IDs, dotless IDs withdrawn. First unit-test run (296 tests) had 10 failures: 9 `CodexTranscriptTest` cases need upstream recorded fixtures absent from the repository (now `@Ignore`d), 1 `TermuxRelocationTest` syntax check ran bash-only dispatcher under `sh` (now checks bash).
 
 **Still pending for M1 exit:** CI build green and signed debug APK installs/launches on iQOO I2221; unit tests pass; R-19 PRoot loader targetSdk 37 probe on device; R-15 `:engine` two-process FGS/persistence spike go/no-go; OD-01/OD-04/OD-08 decisions.
 
