@@ -1,0 +1,113 @@
+Android-native client source inspection notes
+Probe date: 2026-12-26 (UTC)
+Method: gh api repos/<owner>/<repo>/contents/<path> -H 'Accept: application/vnd.github.raw' plus git tree listings. README/manifest/build/source greps only. Apps not installed or run.
+Snapshot: github-snapshot.tsv (stars/forks/issues/license/language/created/pushed/homepage/topics/description).
+
+Format: repo :: path :: observation (line numbers from fetched file)
+
+== SDK / build baselines ==
+Mangi-11/Eta :: app/build.gradle.kts :: minSdk 34, targetSdk 37, compileSdk structured DSL.
+techjarves/Mobile-Harness :: app/build.gradle.kts :: minSdk 28, compileSdk 36, targetSdk 28 default; playBuild targetSdk 36; JDK 17; NDK 28.2.13676358.
+antigem/antigem :: 2.0.9 APK (prior teardown) :: minSdk 24, targetSdk 28, compileSdk 37.
+yuga-hashimoto/and-code :: app/build.gradle.kts :: minSdk 26, compileSdk 36, targetSdk 35 main; 36 variant; JDK 17.
+jieapi/AiCode :: app/build.gradle.kts :: minSdk 26, compileSdk 36, targetSdk 28 (comment says proot now shipped via jniLibs nativeLibraryDir).
+niki914/zafiro :: app/build.gradle.kts :: minSdk 26, targetSdk 34, compileSdk 37; JDK 17.
+Sanuu7/AndroidHarness :: app/build.gradle.kts :: minSdk 26, targetSdk 36, compileSdk 37; JDK 17.
+Eslamasabry/opencode-mobile-next :: native/build-logic/.../Sdk.kt :: MIN 26, TARGET 36, COMPILE 37 minor 1; JDK 17; Robolectric test matrix 26-37 includes 37.
+mistqkw/cl0udly-mobile :: app/build.gradle.kts :: minSdk 26, targetSdk 28 (comment: Android 10+ forbids exec from app data), compileSdk 37, Java 21.
+heikeyangle-code/pi-android :: app/build.gradle.kts :: minSdk 26, targetSdk property default 28, compileSdk 37.1; README: sideload28 vs modern36 APKs; native Termux only on targetSdk 28.
+ccch1mneyyy/dsh-Go :: app/android/app/build.gradle.kts :: minSdk 26, targetSdk 28, Flutter, Java 17.
+aether-aiagent/aether :: app/build.gradle.kts :: minSdk 26, targetSdk 36, compileSdk 37; JDK 17.
+yhdmgf/AiVerse :: app/build.gradle.kts :: minSdk 26, compileSdk 36.
+shiaho777/andmx :: app/build.gradle.kts :: minSdk 26, targetSdk 34, compileSdk 34; JDK 17.
+dttdrv/phonecode :: app/build.gradle.kts :: minSdk 26, targetSdk 36, compileSdk 37; JDK 17.
+
+== Licensing ==
+heikeyangle-code/pi-android :: LICENSE :: proprietary "PERSONAL NON-COMMERCIAL USE ONLY"; not open source. README badge says Personal Use Only.
+ccch1mneyyy/dsh-Go :: metadata :: AGPL-3.0.
+Mangi-11/Eta, jieapi/AiCode, mistqkw/cl0udly-mobile, yhdmgf/AiVerse, antigem/antigem :: metadata :: GPL-3.0.
+techjarves/Mobile-Harness, yuga-hashimoto/and-code, niki914/zafiro, Sanuu7/AndroidHarness, Eslamasabry/opencode-mobile-next, aether-aiagent/aether, deepcode-lab/deepseek-harness-mobile, sorsama/deepseek-harness-mobile :: metadata :: MIT.
+shiaho777/andmx, dttdrv/phonecode :: metadata :: Apache-2.0.
+yukiykchen/deepseek-harness-mobile :: metadata :: NOASSERTION.
+
+== Eta (Mangi-11/Eta) ==
+AndroidManifest.xml :: AgentRuntimeService no android:process (default process); voice services use :voice / :recognition; AgentExecutionService foregroundServiceType=specialUse; POST_PROMOTED_NOTIFICATIONS; FOREGROUND_SERVICE_MICROPHONE/MEDIA_PLAYBACK/SPECIAL_USE; MANAGE_EXTERNAL_STORAGE; accessibility service, notification listener, scheduled alarm receiver, MindPulse JobService.
+agent/runtime/AgentRuntimeService.kt :: Messenger-based IPC (lines ~81, 138, 195), START_NOT_STICKY (~147), run registry/attach/drain results (~752-806), optional PowerManager.SCREEN_BRIGHT_WAKE_LOCK (~1170-1181), calls AgentExecutionService.acquire (~480).
+README :: root/LSPosed unlocks background virtual display, chroot, system control;免Root path includes PRoot Alpine/Debian, touch PTY console, accessibility GUI agent, scheduler, notification listener.
+Recovery-related files listed in repo: AgentEventRecoveryProjection, AgentToolBatchRecovery, SkillRecoveryJournal.
+
+== Mobile-Harness (techjarves/Mobile-Harness) ==
+README :: Android 9+ arm64; Ubuntu 20.04 LTS via PRoot through C++ JNI bridge; no root/Termux/ADB; Antigravity tasks launch with --dangerously-skip-permissions; states PRoot is not a security boundary.
+AndroidManifest.xml :: FGS specialUse x2 (RuntimeSetupService/RuntimeExecutionService), dataSync service; WAKE_LOCK; REQUEST_INSTALL_PACKAGES.
+runtime/RuntimeExecutionService.kt :: partial wake lock with MAX_WAKE_LOCK_MS (~147), WiFi lock (~165), START_NOT_STICKY (~90), ongoing CATEGORY_PROGRESS notification with optional Stop action (~93-103), separate result notification (~118-130).
+runtime/RuntimeSetupService.kt :: START_REDELIVER_INTENT (~296), startForeground + wake lock, throttled progress updates.
+ui/RecoveryScreen.kt :: recovery card with Try again, move chats, hide chats, copy details.
+
+== AndCode (yuga-hashimoto/and-code) ==
+README :: official CLIs in PRoot Alpine (OpenCode/Claude Code/Codex) + Debian Bookworm for Antigravity; Codex app-server JSON-RPC; notification/widget approvals; schedules/cron; opt-in accessibility/notification listener/virtual display; MIT code only, CLIs separate licenses.
+AndroidManifest.xml :: LocalRuntimeService, CodexKeepAliveService, ScheduleExecutionService all specialUse with PROPERTY_SPECIAL_USE_FGS_SUBTYPE; PermissionActionReceiver non-exported; ScheduleAlarmReceiver handles BOOT_COMPLETED/MY_PACKAGE_REPLACED/TIMEZONE_CHANGED; accessibility + notification listener services; wake word service.
+runtime/local/LocalRuntimeService.kt :: wake lock renewal loop (~85-94, 139), bounded WAKELOCK_TIMEOUT_MILLIS, WiFi lock, START_NOT_STICKY, releases locks when not working.
+core/notification/RuntimeNotificationHelper.kt + PermissionActionReceiver.kt :: notification approval/question actions; receiver goAsync with withTimeout 8s, exceptions contained, resolves permission in repository.
+feature/schedule/ScheduleAlarmReceiver.kt :: retries when background FGS start refused; reschedules on boot/timezone change.
+
+== AiCode (jieapi/AiCode) ==
+README/AndroidManifest :: Alpine PRoot + Termux terminal, SSH, MCP, optional Shizuku, checkpoint rollback, dataSync services, POST_PROMOTED_NOTIFICATIONS, crash process :crash.
+run/RunKeepalive.kt :: PARTIAL_WAKE_LOCK "AiCode:AgentWorkflow", bounded acquire KEEPALIVE_TIMEOUT_MS, renewal coroutine while active sessions (lines ~24-84).
+notification/AgentApprovalNotificationManager.kt :: suppresses render when in foreground (~90); actions Reject/Allow/Approve plan/Refine via AgentApprovalActionReceiver (~116-125); PendingIntent data includes request id/kind/choice (~137-146).
+notification/AgentLiveNotificationManager.kt, AgentNotificationCenter.kt listed in summary.
+
+== zafiro (niki914/zafiro) ==
+README :: BYOK native agent loop on Okia runtime; M3E + Android Liquid Glass library; Python via Chaquopy; Shizuku virtual display; LSPosed/Xposed dynamic hooks; root/Shizuku permission manager; SSH; MCP.
+AndroidManifest.xml :: AgentRuntimeService exported=true, foregroundServiceType=specialUse, intent-filter runtime.BIND, PROPERTY_SPECIAL_USE_FGS_SUBTYPE=agent_runtime_ipc; accessibility service; WAKE_LOCK; REQUEST_IGNORE_BATTERY_OPTIMIZATIONS; MANAGE_EXTERNAL_STORAGE.
+agent-runtime/src/main/AndroidManifest.xml :: PythonWorkerService android:process=":python" (kill for hard timeout; segfault isolation).
+runtime/service/AgentRuntimeService.kt :: startForeground resident notification (~71), START_STICKY (~106), handles STOP/APPROVE/DECLINE actions (~78-91), Binder + caller UID/package check (~109-116), updates resident notification.
+app/notification/ResidentNotificationManager.kt :: active approval continuation, resolveApproval.
+Multi-module: app, agent-runtime, accessibility, business/{api,agent,application,files,notification,permission,remote,screen}, remote-view, xposed-api, xposed-runtime, etc.
+
+== AndroidHarness (Sanuu7/AndroidHarness) ==
+README :: Kotlin/Compose native agent; shell via Shizuku / Wireless ADB / optional root / Termux Linux / toybox; built-in free provider + offline GGUF local models; voice TTS/STT; 12 search providers; goals; Telegram; browser; reminders/alarms; exact alarm; "foreground service, resume cards, saved message queue".
+AndroidManifest.xml :: POST_PROMOTED_NOTIFICATIONS, WAKE_LOCK, RECEIVE_BOOT_COMPLETED, SCHEDULE_EXACT_ALARM, FGS specialUse + dataSync; AgentService specialUse; WorkManager foreground service dataSync.
+AgentService.kt :: START_STICKY (~278); RuntimeNotifier.pendingPrompts StateFlow; ongoing notification promoted to Live Update (~376); adds approve/install actions on ongoing card (~360-370); separate action-needed notifications (APPROVAL/QUESTION/ENVIRONMENT) with RemoteInput answers (~431-514); hold/release partial wake lock via ACTION_ACQUIRE_WAKELOCK/ACTION_RELEASE_WAKELOCK (~264-305).
+agent/NotificationActionReceiver.kt :: stale-tap no-op, remember-for-session allow, env install, question answer; non-exported receiver.
+agent/KeepaliveTracker.kt :: shared wake lease; activeTask flag separates passive services.
+
+== opencode-mobile-next (Eslamasabry/opencode-mobile-next) ==
+README :: native Kotlin rewrite; Ubuntu Linux in-app runs OpenCode 2/Claude Code/Codex; pairs with OpenCode 2/Codex/Paseo over LAN/Tailscale; approvals from chat/home/notifications/widgets; dev preview; schedules; tests/audits.
+AndroidManifest.xml (androidApp) :: POST_PROMOTED_NOTIFICATIONS, FOREGROUND_SERVICE_DATA_SYNC, MANAGE_EXTERNAL_STORAGE, ACCESS_LOCAL_NETWORK; BackgroundConnectionService foregroundServiceType="dataSync|shortService"; LocalPdfService isolatedProcess + separate :local_pdf; LivePauseReceiver; CodingActionReceiver/StatusActionReceiver non-exported; widgets/tiles merge from modules.
+background/AndroidLiveService.kt :: start receipt states START_REFUSED/receiptUnsaved/ackTimeout (~42-47); notification permission check before start (~106-113); battery optimization exemption request + fallback intents (~155, 259-305); notification settings shortcut; onTimeout saves pause and tells user, already stopped service (~219-228); onUserPause intentional; onTaskRemoved/onDestroy handling (~242-246); comments: dataSync 6h/24h budget, shell uses ServiceCompat.startForeground.
+androidApp/BackgroundConnectionService.kt :: thin shell keeps foreground promise (~49-56, 115); START_NOT_STICKY; onTimeout (~192) clears promise/stopForeground; comment dataSync 6 h per 24 h.
+Modules: android/{background,linux,notifications,platform,schedules,tiles,terminal,voice,webview,widgets,camera,media,migration}, feature/*, quality, benchmark; Robolectric offline jars 26-37; ForegroundTimeoutTest.
+
+== cl0udly-mobile (mistqkw/cl0udly-mobile) ==
+README :: Ubuntu 24.04 proot + OpenCode 1.19.4 server (pinned); per-file keep/undo after task; lock screen Allow/Deny; QR connect desktop; widgets; targetSdk 28 required for app-data exec.
+runtime: proot from Termux as libproot.so in jniLibs; ServerService FGS; data LiveNotify, Scheduler, Widgets.
+runtime/ServerService.kt :: startForeground, START_STICKY (~54, 71), partial wake lock only when "Keep CPU awake" enabled (~83-90).
+data/LiveNotify.kt :: ongoing progress/live notification with Stop action (~147-150); Android 16 Live Update branch (~154); separate HIGH channel permission notification with Allow/Always/Deny actions (~39, 162-180) and VISIBILITY_PUBLIC lock screen.
+data/Scheduler.kt :: AlarmManager.setAndAllowWhileIdle (~75), scheduled wake lock, receiver.
+app/build.gradle.kts :: Java 21; targetSdk 28.
+
+== pi-android (heikeyangle-code/pi-android) ==
+README :: official Pi SDK 1.11 JSONL frame protocol (seq/epoch/backpressure); Ubuntu 24.04 (4 engines incl. PRoot) + built-in native Termux (only on targetSdk 28); always-on FGS + wake lock; OEM background guidance; Shizuku agent tool.
+LICENSE :: proprietary personal non-commercial only.
+service/PiEngineService.kt :: always-on FGS keep-alive, live status notification, MediaJobManager timeout demotion.
+service/BackgroundProtection.kt :: OEM classifier incl. Vivo; checks phantom process monitor / battery / notifications; systemAntiKillScript uses Shizuku/Root to change max_phantom_processes, device_config, Doze whitelist, appops; root oom_score_adj -1000.
+service/PiEngineLifecyclePolicy.kt :: service/wakelock decision functions; WAKE_LOCK_LEASE_MS 2h, renew 90m.
+engine/EngineCrashRecovery.kt :: MAX_AUTO_RESTARTS = 1, RESTART_DELAY_MS = 800, then user recovery card; classify config failure vs system kill.
+README permissions :: INTERNET, FOREGROUND_SERVICE, WAKE_LOCK, POST_NOTIFICATIONS, optional MANAGE_EXTERNAL_STORAGE.
+
+== phonecode (dttdrv/phonecode) ==
+README/PRODUCT/MOBILE_BACKEND :: native Zig Misul runtime libmisul.so via C ABI owns loop/sessions/tools/permissions/providers/compaction/durable events; Kotlin only platform adapter; Android Keystore; PRoot Alpine debug-only prototype; production Play path planned QEMU TCG VM isolated process; durable todos/checkpoints/partial-turn recovery; action approval; no telemetry.
+AndroidManifest.xml :: FGS specialUse; QEMU service android:process=":qemu"; POST_PROMOTED_NOTIFICATIONS; WAKE_LOCK.
+build.gradle.kts :: minSdk 26, targetSdk 36, compileSdk 37.
+
+== andmx (shiaho777/andmx) ==
+README :: native agent + tool registry + permission policy + model adapters (OpenAI Chat/Responses, Anthropic Messages) + Alpine Linux/PTY; new tasks default full access (project rules can deny/ask); diff review/revert; MCP/skills/plugins; opt-in Android Use via accessibility/screen capture.
+AndroidManifest.xml/build.gradle.kts :: minSdk 26, targetSdk 34, compileSdk 34.
+
+== deepcode-lab/deepseek-harness-mobile ==
+metadata :: MIT; Kotlin; "embedded Termux runtime snapshot + proot Ubuntu container, WebView UI, SAF directory bridge, layered keep-alive, linker64 exec-reroute + _Unwind_Resume patch, manifest-driven runtime updates."
+
+== Other top repos (already/elsewhere) ==
+ccch1mneyyy/dsh-Go :: Flutter/Dart, AGPL-3.0, local Node runtime + remote relay; Android promoted live notification/vendor settings covered in docs/01-references/external-clients.md.
+sorsama/deepseek-harness-mobile :: MIT Kotlin LAN companion for DSH (approvals/notifications), no local engine.
+OrchestratorInc/agent-orchestrator :: Apache-2.0 TypeScript, desktop orchestrator + mobile companions; not Android-native runtime.

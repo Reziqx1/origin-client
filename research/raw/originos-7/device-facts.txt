@@ -1,0 +1,75 @@
+# OriginOS 7 device facts — captured 2026-12-26
+# Method: non-root property reads on device
+
+ro.product.brand=iQOO
+ro.product.model=I2221
+ro.build.version.release=17
+ro.build.version.sdk=37
+ro.vivo.os.version=17.0
+ro.vivo.os.name=vos
+ro.vivo.os.build.display.id=OriginOS 7
+ro.build.display.id=PD2352CF_EX_A_17.2.10.3.W30
+ro.vivo.rom.version=
+
+# Installed packages related to OriginOS / vivo system UI / reference clients
+package:ai.antigem
+package:ai.antigem.api
+package:ai.antigem.x11
+package:com.android.systemui
+package:com.android.systemui.accessibility.accessibilitymenu
+package:com.android.systemui.overlay.common
+package:com.android.systemui.plugin.globalactions.wallet
+package:com.qtools.originos
+package:com.vivo.ai.agent
+package:com.vivo.ai.aie
+package:com.vivo.ai.copilot
+package:com.vivo.ai.intellicore
+package:com.vivo.systemuiplugin
+
+# Platform jars containing OriginUI / vivo hooks
+-rw-r--r--. 1 root root 9.3M Jan  1  2009 /system/framework/vivo-framework.jar
+-rw-r--r--. 1 root root  91M Jan  1  2009 /system/framework/vivo-res.apk
+-rw-r--r--. 1 root root  74M Jan  1  2009 /system/priv-app/SystemUI/SystemUI.apk
+-rw-r--r--. 1 root root 127M Jan  1  2009 /system/priv-app/SystemUIPlugin/SystemUIPlugin.apk
+
+# System font family names (no files copied)
+CutiveMono.ttf
+DroidSans-Bold.ttf
+DroidSans.ttf
+DroidSansBoldBBK.ttf
+DroidSansFallbackBBK.ttf
+DroidSansFallbackMonster.ttf
+DroidSansMediumBBK.ttf
+DroidSansMono.ttf
+HYQiHei-40_vivo-Design-02.ttf
+NotoSansAdlam-VF.ttf
+NotoSansAhom-Regular.otf
+NotoSansAnatolianHieroglyphs-Regular.otf
+NotoSansArmenian-VF.ttf
+NotoSansAvestan-Regular.ttf
+NotoSansBalinese-Regular.ttf
+NotoSansBamum-Regular.ttf
+NotoSansBassaVah-Regular.otf
+NotoSansBatak-Regular.ttf
+NotoSansBengali-VF.ttf
+NotoSansBengaliUI-VF.ttf
+NotoSansBhaiksuki-Regular.otf
+NotoSansBrahmi-Regular.ttf
+NotoSansBuginese-Regular.ttf
+NotoSansBuhid-Regular.ttf
+NotoSansCJK-Regular.ttc
+NotoSansCanadianAboriginal-Regular.ttf
+NotoSansCarian-Regular.ttf
+NotoSansChakma-Regular.otf
+NotoSansCham-Bold.ttf
+NotoSansCham-Regular.ttf
+NotoSansCherokee-Regular.ttf
+NotoSansCoptic-Regular.ttf
+NotoSansCuneiform-Regular.ttf
+NotoSansCypriot-Regular.ttf
+NotoSansDeseret-Regular.ttf
+NotoSansDevanagari-VF.ttf
+NotoSansDevanagariUI-VF.ttf
+NotoSansEgyptianHieroglyphs-Regular.ttf
+NotoSansElbasan-Regular.otf
+NotoSansEthiopic-VF.ttf

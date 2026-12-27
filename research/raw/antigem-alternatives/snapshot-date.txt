@@ -1,0 +1,5 @@
+Probe date: 2026-12-26
+Metadata snapshot: GitHub REST API (authenticated gh api), UTC timestamps; stars/forks point-in-time.
+Client repo metadata: 2026-12-26 (new-repos.tsv, 46 rows).
+Fork metadata: 2026-12-26 (github-forks.tsv, 266 available across 15 parent repos; 4 unavailable).
+Older clients in the combined ranking come from research/raw/android-clients/github-snapshot.tsv (2026-12-26 12:48:39Z).

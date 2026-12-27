@@ -1,0 +1,222 @@
+# OriginOS 7 static framework/SystemUI evidence — captured 2026-12-26
+# Source: strings from system framework/system UI APKs. Text only; no proprietary assets copied.
+
+## Island / Atomic Notification keys and hooks
+ handleIslandEvents fail 
+ notification.superx.islandNotify
+![isTransIslandMode] exception is 
+!handleEyeProtectionIslandState : 
+"island.superx.islandAfterSlideCard
+$SensorIslandNotificationManager.java
+%handleEyeProtectionIslandNotification
+&initSensorEyeProtectionIslandCondition
+'-$$Nest$mhandleEyeProtectionIslandState
+'handleEyeProtectionIslandState failed: 
++vivo.originisland.illumination_compensation
+BigIslandDiffuseShader.java
+DLcom/vivo/sensor/islandNotification/SensorIslandNotificationManager;
+FLcom/vivo/sensor/islandNotification/SensorIslandNotificationManager$1;
+SmallIslandDiffuseShader.java
+eyeProtectionIsland
+eyeProtectionIsland state = 
+eyeProtectionIslandState
+gLcom/vivoframework/originui/systemlighteffect/com/vivo/systemlighteffect/shader/BigIslandDiffuseShader;
+getEyeProtectIslandState
+handleEyeProtectionIslandState
+iLcom/vivoframework/originui/systemlighteffect/com/vivo/systemlighteffect/shader/SmallIslandDiffuseShader;
+initBigIslandShaderParams
+initSmallIslandShaderParams
+isShowIsland
+isSupportTransIsland
+isSupportTransIsland:
+isTransIslandMode
+island.superx.baseInfos
+island.superx.callbackInfos
+island.superx.eventInfo
+island.superx.islandClick
+island.superx.leftInfo
+island.superx.leftInfo.icon
+island.superx.leftTemplate
+island.superx.priority
+island.superx.rightInfo
+island.superx.rightInfo.content
+island.superx.rightTemplate
+island.superx.showTime
+island.superx.state
+island.superx.template
+leftIslandIcon
+leftIslandInfo
+mEyePortectionIslandState
+mIsEyeProtetcionIslandSupport
+notification.superx.island
+notifyScreenshotForSensorIsland
+removeSensorEyeProtectionIsland
+rightIslandInfo
+sensorEyeProtectionIsland
+setEyeProtectIslandState
+setEyeProtectIslandState = 0
+setEyeProtectIslandState = 1
+updateIslandShaderParams:
+
+## Material / Liquid Glass hooks
+ initMaterialGlass: materialsdk not available, skip. Please add 'com.spacesystem.materialsdk' dependency to your module if you want to use glass material.
+ not support LiquidFusion
+ setLiquidFusionAbsorbColor View:
+ setLiquidFusionLightParams View:
+ setLiquidFusionSmoothRatio View:
+ setViewGlassEffectLensRefraction
+ setViewGlassEffectTimelineEnable
+ setWindowLiquidFusionAbsorbColor
+ setWindowLiquidFusionSmoothRatio
+!getGlassSettingParameter setting 
+!setLiquidFusionShadowParams View:
+"setViewGlassEffectDispersion View:
+"setViewGlassEffectInnerStrokeLight
+#Lcom/spacesystem/materialsdk/Scene;
+#getGlassSettingParameter parameter 
+#mLiquidFusionCornerSmoothTransition
+#mLiquidFusionSuperEllipseTransition
+#setLiquidFusionParams invalid shape
+$com.spacesystem.materialsdk.Material
+$setLiquidFusionAlpha invalid alpha: 
+%Lcom/spacesystem/materialsdk/Builder;
+%setLiquidFusionCornerSmoothTransition
+%setLiquidFusionSuperEllipseTransition
+%setViewGlassEffectTimelineLight View:
+&Lcom/spacesystem/materialsdk/Material;
+&setViewGlassEffectDispersionSaturation
+&setViewGlassEffectLensRefraction View:
+'setLiquidFusionScaleX invalid scaleX: [
+'setLiquidFusionScaleY invalid scaleY: [
+'setViewGlassEffecttHighInnerStrokeLight
+(materialsdk exists but failed to check: 
+(setLiquidFusionParams invalid dynamicK: 
+(setViewGlassEffectInnerStrokeLight View:
+*Lcom/spacesystem/materialsdk/Scene$UiMode;
+*setLiquidFusionLightParams: invalid params
+*setLiquidFusionParams invalid shapeCount: 
+*setLiquidFusionSmoothRatio invalid alpha: 
+*setViewGlassEffectInnerStrokeLightRotation
++setLiquidFusionCornerSmoothTransition View:
++setLiquidFusionParams invalid shapeParams: 
++setLiquidFusionShadowParams: invalid params
++setLiquidFusionSuperEllipseTransition View:
++setWindowLiquidFusionCornerSmoothTransition
++setWindowLiquidFusionSuperEllipseTransition
+,setViewGlassEffectDispersionSaturation View:
+-setViewGlassEffecttHighInnerStrokeLight View:
+0Lcom/spacesystem/materialsdk/Scene$GlassSetting;
+0setViewGlassEffectInnerStrokeLightRotation View:
+1VivoBlurRender setLiquidFusionLightParams updated
+1materialsdk is not customized/integrated by host.
+2VivoBlurRender setLiquidFusionShadowParams updated
+2checkLiquidFusionContentType failed, contentType: 
+3VivoBlurRender setLiquidFusionAlpha updated, alpha=
+3setLiquidFusionEdgeLightParams invalid lightWidth: 
+5VivoBlurRender setLiquidFusionScaleX updated, scaleX=
+5VivoBlurRender setLiquidFusionScaleY updated, scaleY=
+6 activeMaterialGlass: materialsdk not available, skip.
+7setLiquidFusionEdgeLightParams invalid lightIntensity: 
+8 applyMaterialGlassBHL: materialsdk not available, skip.
+8VivoBlurRender setLiquidFusionBlendColor updated, color=
+9VivoBlurRender setLiquidFusionAbsorbColor updated, color=
+9VivoBlurRender setLiquidFusionParams updated, shapeCount=
+9VivoBlurRender setLiquidFusionSmoothRatio updated, ratio=
+=Lcom/spacesystem/materialsdk/Material$OnSceneChangedListener;
+=VivoBlurRender setLiquidFusion updated, isLiquidFusionEnable=
+A setMaterialGlassHighLightParam: materialsdk not available, skip.
+D error: style should >= 0 and setViewGlassEffectTimelineEnable first
+EsetLiquidFusionCornerSmoothTransition invalid cornerSmoothTransition[
+GsetLiquidFusionSuperEllipseTransition invalid superEllipseTransition: [
+UVivoBlurRender setLiquidFusionCornerSmoothTransition updated, cornerSmoothTransition=
+checkLiquidFusionContentType
+checkLiquidFusionSupport
+getGlassSetting
+getGlassSettingParameter
+glassSetting
+isLiquidFusionEnable
+isSupportLiquidFusion
+mHasLiquidFusion
+mLiquidFusionAbsorbColor
+mLiquidFusionAlpha
+mLiquidFusionColor
+mLiquidFusionContentType
+mLiquidFusionDynamicK
+mLiquidFusionIsMaterial
+mLiquidFusionLightOffsetX
+mLiquidFusionLightOffsetY
+mLiquidFusionLightPosZ
+mLiquidFusionLightRadius
+mLiquidFusionScaleX
+mLiquidFusionScaleY
+mLiquidFusionShadowAmbientColor
+mLiquidFusionShadowCasterAlpha
+mLiquidFusionShadowSpotColor
+mLiquidFusionShadowZ
+mLiquidFusionShapeCount
+mLiquidFusionShapeParams
+mLiquidFusionSmoothRatio
+setLiquidFusionAbsorbColor
+setLiquidFusionAlpha
+setLiquidFusionAlpha View:
+setLiquidFusionBlendColor
+setLiquidFusionColor
+setLiquidFusionColor View:
+setLiquidFusionDynamicK
+setLiquidFusionEdgeLightParams
+setLiquidFusionEnabled
+setLiquidFusionEnabled View:
+setLiquidFusionLightParams
+setLiquidFusionParams
+setLiquidFusionParams View:
+setLiquidFusionParams shape
+setLiquidFusionScaleX
+setLiquidFusionScaleX View:
+setLiquidFusionScaleY
+setLiquidFusionScaleY View:
+setLiquidFusionShadowParams
+setLiquidFusionSmoothRatio
+setViewGlassEffectDispersion
+setViewGlassEffectTimelineLight
+setWindowLiquidFusionAlpha
+setWindowLiquidFusionColor
+setWindowLiquidFusionEnabled
+setWindowLiquidFusionParams
+setWindowLiquidFusionScaleX
+setWindowLiquidFusionScaleY
+
+## vivo-res string resources matching liquid/glass/island
+res/drawable-zh-rCN/vigour_notification_wxshare_for_island.xml
+res/drawable-zh-rHK/vigour_notification_wxshare_for_island.xml
+res/drawable-zh-rTW/vigour_notification_wxshare_for_island.xml
+res/drawable/ic_eye_protection_island.xml
+res/drawable/vigour_notification_learning_back_island_icon.xml
+res/drawable/vigour_notification_learning_cancel_island_icon.xml
+res/drawable/vigour_notification_learning_island_icon.xml
+res/drawable/vigour_notification_wxshare_for_island.xml
+res/drawable/vigour_stat_sys_tether_island_wifi_sta_0.xml
+res/drawable/vigour_stat_sys_tether_island_wifi_sta_1.xml
+res/drawable/vigour_stat_sys_tether_island_wifi_sta_10.xml
+res/drawable/vigour_stat_sys_tether_island_wifi_sta_2.xml
+res/drawable/vigour_stat_sys_tether_island_wifi_sta_3.xml
+res/drawable/vigour_stat_sys_tether_island_wifi_sta_4.xml
+res/drawable/vigour_stat_sys_tether_island_wifi_sta_5.xml
+res/drawable/vigour_stat_sys_tether_island_wifi_sta_6.xml
+res/drawable/vigour_stat_sys_tether_island_wifi_sta_7.xml
+res/drawable/vigour_stat_sys_tether_island_wifi_sta_8.xml
+res/drawable/vigour_stat_sys_tether_island_wifi_sta_9.xml
+res/drawable/vigour_superx_exercise_expandIsland.png
+res/drawable/vigour_superx_exercise_smallIsland.png
+res/drawable/vigour_superx_meditation_expandIsland.png
+res/drawable/vigour_superx_meditation_smallIsland.png
+res/drawable/vigour_superx_personal_expandIsland.png
+res/drawable/vigour_superx_personal_smallIsland.png
+res/drawable/vigour_superx_read_expandIsland.png
+res/drawable/vigour_superx_read_smallIsland.png
+res/drawable/vigour_superx_sleep_expandIsland.png
+res/drawable/vigour_superx_sleep_smallIsland.png
+res/drawable/vigour_superx_work_expandIsland.png
+res/drawable/vigour_superx_work_smallIsland.png
+res/drawable/vigour_superx_zen_expandIsland.png
+res/drawable/vigour_superx_zen_smallIsland.png
+res/raw/shader_liquid_glass_effect.agsl

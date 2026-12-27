@@ -1,0 +1,32 @@
+AntiGem v2.0.9 source inventory (tag clone)
+Probe date: 2026-12-26
+Clone: git clone --depth 1 --branch v2.0.9 https://github.com/antigem/antigem.git (temp dir outside repo)
+Tag commit: dad91faa838c408434369e6fe1abc728629ce736
+Tag release: published 2026-12-16T17:27:12Z, non-prerelease
+version.json at tag: version_code 169, version_name 2.0.9 (matches installed ai.antigem 2.0.9 / 169 and release APK size 22,787,722 bytes)
+License: GPL-3.0 (LICENSE, "or any later version"); README copyright Santosh Kurmi
+Tracked files: 1470; clone size ~51M (including .git)
+Top-level file counts: app 915, agy_ide_bridge 174, netcap 139, docs 107, user_docs 21, proto_generator 19, mini_app_docs 19, scripts 16, extension_docs 14, .github 12, extensions 9
+Submodules (gitlinks at tag):
+  termux-am @ fdc83ef1f3c70b04a19c04e5acd159609a7e5a1d (https://github.com/termux/TermuxAm.git)
+  termux-terminal-emulator @ 43317b78c920a48254f8846f5e14b5f873faa271 (https://github.com/termux/termux-app.git)
+Gradle modules (settings.gradle.kts): :app, :termux-terminal-emulator (dir termux-terminal-emulator-build), :termux-am (dir termux-am-build); netcap is a separate Gradle build
+Build requirements (README): JDK 21, Android SDK API 37 (compileSdk 37 + compileSdkMinor 1 in app/build.gradle.kts), Android NDK 27.1.12297006, Go 1.26.5+ (go.mod says go 1.26.12)
+Toolchain versions (gradle/libs.versions.toml): AGP 9.5.1, Kotlin 2.3.20, Compose BOM 2026.11.01, Wire 7.0.4; Gradle wrapper 9.6.1
+App module facts: namespace ai.antigem; applicationId ai.antigem; debug variant applicationId ai.antidev (10 chars); minSdk 24, targetSdk 28, compileSdk 37 minor 1; sharedUserId="${applicationId}"; NDK 27.1.12297006
+Manifest: 54 component tags (activity/activity-alias/service/receiver/provider); only explicit android:process is crash activity (:crash)
+Tests: 57 unit test files under app/src/test, 1 androidTest file, 43 Go *_test.go files
+Python usage: build files do not call Python; scripts/build_all_apks.sh and .github/workflows/release.yml call scripts/release_version.py; scripts/changelog_history.py, scripts/i18n/*, scripts/backup_projects.sh/restore_projects.sh and proto_generator/docs include Python. Project rule "No Python" requires replacing these when forking.
+GitHub workflow upstream: release.yml triggers on push to standalone or manual, fetches submodules, sets Java 21 + Go, parses version with python3, publishes netcap release, restores keystore secret, builds/releases; website.yml; issue-needs-info.yml
+Licenses observed: LICENSE GPL-3.0; app/src/main/assets/eruda/LICENSE; termux-terminal-emulator-build/LICENSE-APACHE-2.0.txt; docs/chrome_extension_api/chrome/LICENSE. Per-file/third-party notice inventory not complete.
+Upstream docs include docs/change-package-name-and-icon.md:
+  - applicationId must be EXACTLY 10 characters (same length as com.termux) for byte-for-byte Termux relocation (TermuxRelocation.kt)
+  - namespace stays ai.antigem; debug applicationId ai.antidev also 10 chars
+  - termux-am-build/build.gradle.kts TERMUX_PACKAGE_NAME must be new package
+  - move app/src/main/java/ai/antigem/app/ shim classes to <package>.app and update manifest component/action names
+  - rename app label/icon in res + i18n
+  - fixed local ports: release 1236 bridge / 1237 hub / 8767 browser MCP; debug 1238 / 1239 / 8768; must change to avoid collision with installed AntiGem
+  - app/release.jks not in repo; signing config placeholders
+  - updater/issue/About URLs point at antigem
+  - built-in backup/restore scripts hardcode /data/data/ai.antigem/files/usr/bin/bash
+Current Origin Client host environment (2026-12-26): JDK 21 present; git, node, gcc/clang, cmake available; no Android SDK/sdkmanager, no Go, no gradle binary (wrapper can download); local baseline build not possible without SDK+Go/CI.

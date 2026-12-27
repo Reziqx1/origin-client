@@ -1,0 +1,35 @@
+ro.product.brand=iQOO
+ro.product.model=I2221
+ro.product.device=I2221
+ro.build.version.release=17
+ro.build.version.sdk=37
+ro.build.fingerprint=iQOO/I2221i/I2221:17/CP2A.260605.016_V000L1/261208173047:user/release-keys
+ro.build.version.security_patch=2026-11-01
+ro.build.display.id=PD2352CF_EX_A_17.2.10.3.W30
+ro.vivo.os.name=vos
+ro.vivo.os.version=17.0
+ro.vivo.os.build.display.id=OriginOS 7
+ro.com.google.clientidbase=android-vivo
+persist.sys.locale=en-US
+persist.sys.timezone=Asia/Kolkata
+ro.product.cpu.abilist=arm64-v8a
+ro.treble.enabled=true
+pagesize=4096
+gms=    versionName=26.49.34 (260400-1044288524)
+google_vivo_pkg_count=235
+package:com.android.vending
+package:com.bbk.SuperPowerSave
+package:com.bbk.account
+package:com.bbk.account.overlay
+package:com.bbk.cloud
+package:com.bbk.cloud.overlay
+package:com.google.android.apps.bard
+package:com.google.android.apps.labs.lotus
+package:com.google.android.apps.labs.whisk
+package:com.google.android.apps.messaging
+package:com.google.android.apps.restore
+package:com.google.android.apps.wellbeing
+package:com.vivo.ai.agent
+package:com.vivo.ai.aie
+package:com.vivo.ai.copilot
+package:com.vivo.ai.intellicore

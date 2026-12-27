@@ -1,0 +1,479 @@
+# ai.antigem class-name strings extracted from DEX (2026-12-26)
+# Not a complete class list: shrunk/obfuscated code is excluded.
+
+## Counts by namespace (depth 2 under ai/antigem)
+    157 data/agent
+    128 data/remote
+     19 domain/model
+     18 data/teams
+     10 data/checkpoint
+      9 ui/homescreen
+      8 data/skills
+      8 data/localllm
+      7 ui/miniapps
+      6 data/voice
+      4 data/vscreen
+      4 data/netcap
+      4 data/miniapps
+      4 data/memory
+      4 data/homescreen
+      3 data/jarvis
+      3 data/ide
+      3 data/files
+      2 data/updater
+      2 data/adb
+      1 ui/vscreen
+      1 ui/settings
+      1 ui/run
+      1 ui/chat
+      1 ui/bubble
+      1 ui/browser
+      1 ui/agents
+      1 theme/AppTheme
+      1 data/service
+      1 data/receiver
+      1 data/privatespace
+      1 data/automation
+      1 data/attention
+      1 data/admin
+      1 crash/CrashActivity
+      1 app/TermuxUrlOpenActivity
+      1 app/TermuxSystemReceiver
+      1 app/TermuxService
+      1 app/TermuxOpenReceiver
+      1 app/TermuxOpenActivity
+      1 TerminalActivity
+      1 MainActivity
+      1 Main
+      1 InterceptorActivity
+      1 AntiGemApplication
+
+## Non-obfuscated names
+ai/antigem/AntiGemApplication
+ai/antigem/InterceptorActivity
+ai/antigem/Main
+ai/antigem/MainActivity
+ai/antigem/TerminalActivity
+ai/antigem/app/TermuxOpenActivity
+ai/antigem/app/TermuxOpenReceiver
+ai/antigem/app/TermuxService
+ai/antigem/app/TermuxSystemReceiver
+ai/antigem/app/TermuxUrlOpenActivity
+ai/antigem/crash/CrashActivity
+ai/antigem/data/adb/AdbPairingService
+ai/antigem/data/adb/DeviceShellService
+ai/antigem/data/admin/AntiGemDeviceAdminReceiver
+ai/antigem/data/agent/AgentPreferences
+ai/antigem/data/agent/claude/BridgeConfigFrame$Companion
+ai/antigem/data/agent/claude/BridgeFrame$Companion
+ai/antigem/data/agent/claude/BridgeSessionState$Companion
+ai/antigem/data/agent/claude/BridgeSimpleResponse$Companion
+ai/antigem/data/agent/claude/ClaudeAccountInfo$Companion
+ai/antigem/data/agent/claude/ClaudeApiMessage$Companion
+ai/antigem/data/agent/claude/ClaudeAppliedSettings$Companion
+ai/antigem/data/agent/claude/ClaudeArchiveRequest$Companion
+ai/antigem/data/agent/claude/ClaudeAssistantEvent$Companion
+ai/antigem/data/agent/claude/ClaudeAttachmentSave$Companion
+ai/antigem/data/agent/claude/ClaudeAuthStatus$Companion
+ai/antigem/data/agent/claude/ClaudeAutoMemoryFile$Companion
+ai/antigem/data/agent/claude/ClaudeAutoMemoryResponse$Companion
+ai/antigem/data/agent/claude/ClaudeBlockSource$Companion
+ai/antigem/data/agent/claude/ClaudeCacheCreation$Companion
+ai/antigem/data/agent/claude/ClaudeCliJob$Companion
+ai/antigem/data/agent/claude/ClaudeCliJobResponse$Companion
+ai/antigem/data/agent/claude/ClaudeCliStatus$Companion
+ai/antigem/data/agent/claude/ClaudeCommandInfo$Companion
+ai/antigem/data/agent/claude/ClaudeCommandOutput$Companion
+ai/antigem/data/agent/claude/ClaudeContentBlock$Companion
+ai/antigem/data/agent/claude/ClaudeContextCategory$Companion
+ai/antigem/data/agent/claude/ClaudeContextUsage$Companion
+ai/antigem/data/agent/claude/ClaudeControlCancelEvent$Companion
+ai/antigem/data/agent/claude/ClaudeControlRequest$Companion
+ai/antigem/data/agent/claude/ClaudeControlRequestBody$Companion
+ai/antigem/data/agent/claude/ClaudeControlRequestEvent$Companion
+ai/antigem/data/agent/claude/ClaudeControlResponse$Companion
+ai/antigem/data/agent/claude/ClaudeControlResponseBody$Companion
+ai/antigem/data/agent/claude/ClaudeControlResponseEvent$Companion
+ai/antigem/data/agent/claude/ClaudeControlResponseInner$Companion
+ai/antigem/data/agent/claude/ClaudeExportResult$Companion
+ai/antigem/data/agent/claude/ClaudeFetchModelsRequest$Companion
+ai/antigem/data/agent/claude/ClaudeFetchModelsResponse$Companion
+ai/antigem/data/agent/claude/ClaudeFetchRaw$Companion
+ai/antigem/data/agent/claude/ClaudeForkRequest$Companion
+ai/antigem/data/agent/claude/ClaudeGetSettingsResult$Companion
+ai/antigem/data/agent/claude/ClaudeHistoryResponse$Companion
+ai/antigem/data/agent/claude/ClaudeIncomingControlRequest$Companion
+ai/antigem/data/agent/claude/ClaudeIncomingUserMessage$Companion
+ai/antigem/data/agent/claude/ClaudeInfoResponse$Companion
+ai/antigem/data/agent/claude/ClaudeInitializeInfo$Companion
+ai/antigem/data/agent/claude/ClaudeLimitEntry$Companion
+ai/antigem/data/agent/claude/ClaudeLimitScope$Companion
+ai/antigem/data/agent/claude/ClaudeLimitScopeModel$Companion
+ai/antigem/data/agent/claude/ClaudeLimitWindow$Companion
+ai/antigem/data/agent/claude/ClaudeLoginCodeRequest$Companion
+ai/antigem/data/agent/claude/ClaudeLoginResponse$Companion
+ai/antigem/data/agent/claude/ClaudeLoginStartRequest$Companion
+ai/antigem/data/agent/claude/ClaudeLoginState$Companion
+ai/antigem/data/agent/claude/ClaudeMarketplace$Companion
+ai/antigem/data/agent/claude/ClaudeMcpAddRequest$Companion
+ai/antigem/data/agent/claude/ClaudeMcpResponse$Companion
+ai/antigem/data/agent/claude/ClaudeMcpServer$Companion
+ai/antigem/data/agent/claude/ClaudeMcpTool$Companion
+ai/antigem/data/agent/claude/ClaudeMemoryPut$Companion
+ai/antigem/data/agent/claude/ClaudeMemoryResponse$Companion
+ai/antigem/data/agent/claude/ClaudeModelInfo$Companion
+ai/antigem/data/agent/claude/ClaudeModelScopedLimit$Companion
+ai/antigem/data/agent/claude/ClaudeModelsMapping$Companion
+ai/antigem/data/agent/claude/ClaudeOutgoingMessage$Companion
+ai/antigem/data/agent/claude/ClaudePermissionResult$Companion
+ai/antigem/data/agent/claude/ClaudePluginAction$Companion
+ai/antigem/data/agent/claude/ClaudePluginEntry$Companion
+ai/antigem/data/agent/claude/ClaudePluginLists$Companion
+ai/antigem/data/agent/claude/ClaudePluginsResponse$Companion
+ai/antigem/data/agent/claude/ClaudeProvider$Companion
+ai/antigem/data/agent/claude/ClaudeProviderModel$Companion
+ai/antigem/data/agent/claude/ClaudeProviderResponse$Companion
+ai/antigem/data/agent/claude/ClaudeProviderTestResponse$Companion
+ai/antigem/data/agent/claude/ClaudeProviderTestResult$Companion
+ai/antigem/data/agent/claude/ClaudeProvidersResponse$Companion
+ai/antigem/data/agent/claude/ClaudeRateLimits$Companion
+ai/antigem/data/agent/claude/ClaudeRawKey$Companion
+ai/antigem/data/agent/claude/ClaudeRawList$Companion
+ai/antigem/data/agent/claude/ClaudeRestartProviderResponse$Companion
+ai/antigem/data/agent/claude/ClaudeResultEvent$Companion
+ai/antigem/data/agent/claude/ClaudeRewindRequest$Companion
+ai/antigem/data/agent/claude/ClaudeRewindResult$Companion
+ai/antigem/data/agent/claude/ClaudeSandboxInfo$Companion
+ai/antigem/data/agent/claude/ClaudeSavedAttachment$Companion
+ai/antigem/data/agent/claude/ClaudeSessionCost$Companion
+ai/antigem/data/agent/claude/ClaudeSessionListResponse$Companion
+ai/antigem/data/agent/claude/ClaudeSessionSummary$Companion
+ai/antigem/data/agent/claude/ClaudeSettingsPut$Companion
+ai/antigem/data/agent/claude/ClaudeSettingsResponse$Companion
+ai/antigem/data/agent/claude/ClaudeStreamDelta$Companion
+ai/antigem/data/agent/claude/ClaudeStreamEvent$Companion
+ai/antigem/data/agent/claude/ClaudeStreamPayload$Companion
+ai/antigem/data/agent/claude/ClaudeSubagentHistoryResponse$Companion
+ai/antigem/data/agent/claude/ClaudeSubagentRun$Companion
+ai/antigem/data/agent/claude/ClaudeSystemEvent$Companion
+ai/antigem/data/agent/claude/ClaudeTitleRequest$Companion
+ai/antigem/data/agent/claude/ClaudeToolResultResponse$Companion
+ai/antigem/data/agent/claude/ClaudeUnifiedWindow$Companion
+ai/antigem/data/agent/claude/ClaudeUsage$Companion
+ai/antigem/data/agent/claude/ClaudeUsageInfo$Companion
+ai/antigem/data/agent/claude/ClaudeUsageResponse$Companion
+ai/antigem/data/agent/claude/ClaudeUserEvent$Companion
+ai/antigem/data/agent/claude/ClaudeUserMessage$Companion
+ai/antigem/data/agent/claude/CrewSpawnFrame$Companion
+ai/antigem/data/agent/codex/CliJobResponse$Companion
+ai/antigem/data/agent/codex/CodexCliJob$Companion
+ai/antigem/data/agent/codex/CodexConfigProvider$Companion
+ai/antigem/data/agent/codex/CodexFetchModelsResponse$Companion
+ai/antigem/data/agent/codex/CodexProvider$Companion
+ai/antigem/data/agent/codex/CodexProviderModel$Companion
+ai/antigem/data/agent/codex/CodexProviderResponse$Companion
+ai/antigem/data/agent/codex/CodexProviderTestResponse$Companion
+ai/antigem/data/agent/codex/CodexProviderTestResult$Companion
+ai/antigem/data/agent/codex/CodexProvidersResponse$Companion
+ai/antigem/data/agent/codex/CodexStatus$Companion
+ai/antigem/data/agent/codex/CodexSwitchResponse$Companion
+ai/antigem/data/agent/codex/SimpleResponse$Companion
+ai/antigem/data/agent/dsh/ApprovalsResponse$Companion
+ai/antigem/data/agent/dsh/CliJobResponse$Companion
+ai/antigem/data/agent/dsh/ConfigResponse$Companion
+ai/antigem/data/agent/dsh/DshApprovals$Companion
+ai/antigem/data/agent/dsh/DshBuiltinProvider$Companion
+ai/antigem/data/agent/dsh/DshCliJob$Companion
+ai/antigem/data/agent/dsh/DshConfig$Companion
+ai/antigem/data/agent/dsh/DshContextUse$Companion
+ai/antigem/data/agent/dsh/DshCustomModel$Companion
+ai/antigem/data/agent/dsh/DshCustomProvider$Companion
+ai/antigem/data/agent/dsh/DshFetchModelsResponse$Companion
+ai/antigem/data/agent/dsh/DshFetchedModel$Companion
+ai/antigem/data/agent/dsh/DshMcpServer$Companion
+ai/antigem/data/agent/dsh/DshModel$Companion
+ai/antigem/data/agent/dsh/DshProviderTestResult$Companion
+ai/antigem/data/agent/dsh/DshSession$Companion
+ai/antigem/data/agent/dsh/DshStatus$Companion
+ai/antigem/data/agent/dsh/DshTokenTotals$Companion
+ai/antigem/data/agent/dsh/DshTranscriptPage$Companion
+ai/antigem/data/agent/dsh/DshWebLink$Companion
+ai/antigem/data/agent/dsh/ModelsResponse$Companion
+ai/antigem/data/agent/dsh/ProviderTestResponse$Companion
+ai/antigem/data/agent/dsh/SessionsResponse$Companion
+ai/antigem/data/agent/dsh/SimpleResponse$Companion
+ai/antigem/data/agent/dsh/TranscriptResponse$Companion
+ai/antigem/data/agent/local/LocalChat$Companion
+ai/antigem/data/agent/local/LocalMessage$Companion
+ai/antigem/data/agent/opencode/CliJobResponse$Companion
+ai/antigem/data/agent/opencode/CustomProviderResponse$Companion
+ai/antigem/data/agent/opencode/CustomProvidersResponse$Companion
+ai/antigem/data/agent/opencode/FetchModelsRequest$Companion
+ai/antigem/data/agent/opencode/FetchModelsResponse$Companion
+ai/antigem/data/agent/opencode/OpenCodeCliJob$Companion
+ai/antigem/data/agent/opencode/OpenCodeCustomModel$Companion
+ai/antigem/data/agent/opencode/OpenCodeCustomProvider$Companion
+ai/antigem/data/agent/opencode/OpenCodeStatus$Companion
+ai/antigem/data/agent/opencode/SimpleResponse$Companion
+ai/antigem/data/agent/queue/ChatQueue$Companion
+ai/antigem/data/agent/queue/PendingMessage$Companion
+ai/antigem/data/agent/queue/QueueKey$Companion
+ai/antigem/data/agent/queue/QueueSettings$Companion
+ai/antigem/data/agent/queue/QueueTarget
+ai/antigem/data/attention/AttentionActionReceiver
+ai/antigem/data/automation/AutomationAccessibilityService
+ai/antigem/data/checkpoint/CheckpointDeleteResult$Companion
+ai/antigem/data/checkpoint/CheckpointFileChange$Companion
+ai/antigem/data/checkpoint/CheckpointLaterChat$Companion
+ai/antigem/data/checkpoint/CheckpointPreview$Companion
+ai/antigem/data/checkpoint/CheckpointProjectInfo$Companion
+ai/antigem/data/checkpoint/CheckpointProjectState$Companion
+ai/antigem/data/checkpoint/CheckpointSettings$Companion
+ai/antigem/data/checkpoint/CheckpointSummary$Companion
+ai/antigem/data/checkpoint/CheckpointWarning$Companion
+ai/antigem/data/checkpoint/TurnResult$Companion
+ai/antigem/data/files/AntiGemDocumentsProvider
+ai/antigem/data/files/AntiGemFileProvider
+ai/antigem/data/files/ExplorerSide
+ai/antigem/data/homescreen/HomeChat$Companion
+ai/antigem/data/homescreen/HomeData$Companion
+ai/antigem/data/homescreen/HomeLaunchActivity
+ai/antigem/data/homescreen/ScriptControlsService
+ai/antigem/data/ide/LaunchConfigFile$Companion
+ai/antigem/data/ide/RunConfiguration
+ai/antigem/data/ide/RunConfiguration$Companion
+ai/antigem/data/jarvis/JarvisService
+ai/antigem/data/jarvis/JarvisTalkActivity
+ai/antigem/data/jarvis/JarvisTileService
+ai/antigem/data/localllm/ContextBody$Companion
+ai/antigem/data/localllm/CustomBody$Companion
+ai/antigem/data/localllm/LocalLlmDownload$Companion
+ai/antigem/data/localllm/LocalLlmModel$Companion
+ai/antigem/data/localllm/LocalLlmRuntime$Companion
+ai/antigem/data/localllm/LocalLlmStatus$Companion
+ai/antigem/data/localllm/SettingsBody$Companion
+ai/antigem/data/localllm/SimpleResponse$Companion
+ai/antigem/data/memory/MemoryBridgeClient$Applied$Companion
+ai/antigem/data/memory/MemoryBridgeClient$HistoryChat$Companion
+ai/antigem/data/memory/MemoryBridgeClient$HistoryHit$Companion
+ai/antigem/data/memory/MemoryBridgeClient$Memory$Companion
+ai/antigem/data/miniapps/MiniAppAlarmReceiver
+ai/antigem/data/miniapps/MiniAppBackgroundWorker
+ai/antigem/data/miniapps/MiniAppBootReceiver
+ai/antigem/data/miniapps/MiniAppNotificationReceiver
+ai/antigem/data/netcap/NetcapConsentActivity
+ai/antigem/data/netcap/NetcapPausedReceiver
+ai/antigem/data/netcap/NetcapTileService
+ai/antigem/data/netcap/NetcapVpnService
+ai/antigem/data/privatespace/SpaceClipboardClearWorker
+ai/antigem/data/receiver/TermuxApiReceiver
+ai/antigem/data/remote/dto/AgyGenericResultDto$Companion
+ai/antigem/data/remote/dto/AgyGenericStepDto$Companion
+ai/antigem/data/remote/dto/AgyMainTrajectoryUpdateDto$Companion
+ai/antigem/data/remote/dto/AgyMainUpdateDto$Companion
+ai/antigem/data/remote/dto/AgyStepsUpdateDto$Companion
+ai/antigem/data/remote/dto/AgyStreamFrameDto$Companion
+ai/antigem/data/remote/dto/AgyToolCallMetadataDto$Companion
+ai/antigem/data/remote/dto/ArtifactMetadataDto$Companion
+ai/antigem/data/remote/dto/ArtifactSnapshotDto$Companion
+ai/antigem/data/remote/dto/ArtifactSnapshotsUpdateDto$Companion
+ai/antigem/data/remote/dto/AskQuestionArgsDto$Companion
+ai/antigem/data/remote/dto/AskQuestionInteractionDto$Companion
+ai/antigem/data/remote/dto/AskQuestionItemDto$Companion
+ai/antigem/data/remote/dto/AskQuestionOptionDto$Companion
+ai/antigem/data/remote/dto/AskQuestionResponseItemDto$Companion
+ai/antigem/data/remote/dto/AskQuestionResultDto$Companion
+ai/antigem/data/remote/dto/AvailableCascadePluginDto$Companion
+ai/antigem/data/remote/dto/BuildWithGooglePluginDto$Companion
+ai/antigem/data/remote/dto/BuildWithGooglePluginItemDto$Companion
+ai/antigem/data/remote/dto/CallMcpToolArgsDto$Companion
+ai/antigem/data/remote/dto/CancelCascadeInvocationRequestDto$Companion
+ai/antigem/data/remote/dto/CancelCascadeStepsRequestDto$Companion
+ai/antigem/data/remote/dto/CandidateDto$Companion
+ai/antigem/data/remote/dto/CascadeInteractionPayloadDto$Companion
+ai/antigem/data/remote/dto/CascadeMessageItemDto$Companion
+ai/antigem/data/remote/dto/CascadePluginCommandTemplateDto$Companion
+ai/antigem/data/remote/dto/CascadePluginCommandWrapperDto$Companion
+ai/antigem/data/remote/dto/CascadePluginLocalDto$Companion
+ai/antigem/data/remote/dto/CascadePluginRemoteDto$Companion
+ai/antigem/data/remote/dto/CascadePluginRemoteTemplateDto$Companion
+ai/antigem/data/remote/dto/CloudCodeInnerRequest$Companion
+ai/antigem/data/remote/dto/CloudCodeRequest$Companion
+ai/antigem/data/remote/dto/CodeActionResultDto$Companion
+ai/antigem/data/remote/dto/CombinedOutputDto$Companion
+ai/antigem/data/remote/dto/CompletedInteractionDto$Companion
+ai/antigem/data/remote/dto/CompletedInteractionRequestDto$Companion
+ai/antigem/data/remote/dto/CompletedInteractionResponseDto$Companion
+ai/antigem/data/remote/dto/ContentDto$Companion
+ai/antigem/data/remote/dto/ContentPartDto$Companion
+ai/antigem/data/remote/dto/CortexErrorDto$Companion
+ai/antigem/data/remote/dto/CortexErrorMessageDto$Companion
+ai/antigem/data/remote/dto/CortexModelUsageDto$Companion
+ai/antigem/data/remote/dto/CortexPlannerResponseDto$Companion
+ai/antigem/data/remote/dto/CortexRequestedInteractionDto$Companion
+ai/antigem/data/remote/dto/CortexStepDto$Companion
+ai/antigem/data/remote/dto/CortexStepMetadataDto$Companion
+ai/antigem/data/remote/dto/CortexSystemMessageDto$Companion
+ai/antigem/data/remote/dto/CortexTaskDetailsDto$Companion
+ai/antigem/data/remote/dto/CortexUserInputDto$Companion
+ai/antigem/data/remote/dto/DeletePluginRequestDto$Companion
+ai/antigem/data/remote/dto/DeletePluginResponseDto$Companion
+ai/antigem/data/remote/dto/DiffStatsDto$Companion
+ai/antigem/data/remote/dto/DirectoryFileEntryDto$Companion
+ai/antigem/data/remote/dto/DownloadBuildWithGooglePluginRequestDto$Companion
+ai/antigem/data/remote/dto/DownloadBuildWithGooglePluginResponseDto$Companion
+ai/antigem/data/remote/dto/FetchAvailableModelsResponse$Companion
+ai/antigem/data/remote/dto/FindByNameArgsDto$Companion
+ai/antigem/data/remote/dto/FindResultDto$Companion
+ai/antigem/data/remote/dto/GenerateImageArgsDto$Companion
+ai/antigem/data/remote/dto/GenerateImageResultDto$Companion
+ai/antigem/data/remote/dto/GeneratedMediaDto$Companion
+ai/antigem/data/remote/dto/GenericPayloadDto$Companion
+ai/antigem/data/remote/dto/GetAllPluginsRequestDto$Companion
+ai/antigem/data/remote/dto/GetAllPluginsResponseDto$Companion
+ai/antigem/data/remote/dto/GetAllSkillsRequestDto$Companion
+ai/antigem/data/remote/dto/GetAllSkillsResponseDto$Companion
+ai/antigem/data/remote/dto/GetAvailableCascadePluginsRequestDto$Companion
+ai/antigem/data/remote/dto/GetAvailableCascadePluginsResponseDto$Companion
+ai/antigem/data/remote/dto/GetBuildWithGooglePluginsRequestDto$Companion
+ai/antigem/data/remote/dto/GetBuildWithGooglePluginsResponseDto$Companion
+ai/antigem/data/remote/dto/GlobalScopeDto$Companion
+ai/antigem/data/remote/dto/GrepMatchDto$Companion
+ai/antigem/data/remote/dto/GrepSearchArgsDto$Companion
+ai/antigem/data/remote/dto/GrepSearchResultDto$Companion
+ai/antigem/data/remote/dto/GstaticLinkDto$Companion
+ai/antigem/data/remote/dto/HandleCascadeUserInteractionRequestDto$Companion
+ai/antigem/data/remote/dto/InnerResponseDto$Companion
+ai/antigem/data/remote/dto/InstalledPluginDto$Companion
+ai/antigem/data/remote/dto/InstalledSkillDto$Companion
+ai/antigem/data/remote/dto/InvokeSubagentResultDto$Companion
+ai/antigem/data/remote/dto/ListDirArgsDto$Companion
+ai/antigem/data/remote/dto/ListDirectoryResultDto$Companion
+ai/antigem/data/remote/dto/LoadCodeAssistResponse$Companion
+ai/antigem/data/remote/dto/ManageTaskArgsDto$Companion
+ai/antigem/data/remote/dto/McpToolResultDto$Companion
+ai/antigem/data/remote/dto/MediaAttachmentDto$Companion
+ai/antigem/data/remote/dto/ModelDetailDto$Companion
+ai/antigem/data/remote/dto/MultiReplaceFileContentArgsDto$Companion
+ai/antigem/data/remote/dto/PermissionResolutionDto$Companion
+ai/antigem/data/remote/dto/PermissionResourceDto$Companion
+ai/antigem/data/remote/dto/PersistGrantsDto$Companion
+ai/antigem/data/remote/dto/PluginCommandSpecDto$Companion
+ai/antigem/data/remote/dto/PluginCommandTemplateDto$Companion
+ai/antigem/data/remote/dto/PluginConfigVariableDto$Companion
+ai/antigem/data/remote/dto/PluginLocalConfigDto$Companion
+ai/antigem/data/remote/dto/PluginRemoteConfigDto$Companion
+ai/antigem/data/remote/dto/PluginRemoteTemplateDto$Companion
+ai/antigem/data/remote/dto/PreToolHookResultDto$Companion
+ai/antigem/data/remote/dto/QuestionChoiceDto$Companion
+ai/antigem/data/remote/dto/QuestionnaireDto$Companion
+ai/antigem/data/remote/dto/QuestionnaireResolutionDto$Companion
+ai/antigem/data/remote/dto/QuotaInfoDto$Companion
+ai/antigem/data/remote/dto/ReadUrlContentArgsDto$Companion
+ai/antigem/data/remote/dto/ReadUrlContentResultDto$Companion
+ai/antigem/data/remote/dto/ReplaceFileContentArgsDto$Companion
+ai/antigem/data/remote/dto/ReplacementChunkDto$Companion
+ai/antigem/data/remote/dto/RequestedPermissionDto$Companion
+ai/antigem/data/remote/dto/RunCommandArgsDto$Companion
+ai/antigem/data/remote/dto/RunCommandResultDto$Companion
+ai/antigem/data/remote/dto/ScheduleArgsDto$Companion
+ai/antigem/data/remote/dto/SearchWebArgsDto$Companion
+ai/antigem/data/remote/dto/SearchWebResultDto$Companion
+ai/antigem/data/remote/dto/SkillDefinitionDto$Companion
+ai/antigem/data/remote/dto/SkillScopeDto$Companion
+ai/antigem/data/remote/dto/SourceTrajectoryStepInfoDto$Companion
+ai/antigem/data/remote/dto/StepPageBoundsDto$Companion
+ai/antigem/data/remote/dto/StreamCandidateChunk$Companion
+ai/antigem/data/remote/dto/SystemInstructionDto$Companion
+ai/antigem/data/remote/dto/TextPartDto$Companion
+ai/antigem/data/remote/dto/TierDto$Companion
+ai/antigem/data/remote/dto/UsageMetadataDto$Companion
+ai/antigem/data/remote/dto/ViewFileArgsDto$Companion
+ai/antigem/data/remote/dto/ViewFileResultDto$Companion
+ai/antigem/data/remote/dto/WebSearchResultItemDto$Companion
+ai/antigem/data/remote/dto/WorkspaceScopeDto$Companion
+ai/antigem/data/remote/dto/WriteFileRequestDto$Companion
+ai/antigem/data/remote/dto/WriteFileResponseDto$Companion
+ai/antigem/data/remote/dto/WriteToFileArgsDto$Companion
+ai/antigem/data/service/BackgroundRecoveryReceiver
+ai/antigem/data/skills/AgentSkillDto$Companion
+ai/antigem/data/skills/AgentSkillsInstallResponse$Companion
+ai/antigem/data/skills/AgentSkillsListResponse$Companion
+ai/antigem/data/skills/AgyPluginStatesReply$Companion
+ai/antigem/data/skills/RepoSkillDto$Companion
+ai/antigem/data/skills/RepoSkillsInspectResponse$Companion
+ai/antigem/data/skills/SimpleReply$Companion
+ai/antigem/data/skills/SkillSourceDto$Companion
+ai/antigem/data/teams/CompanySettings$Companion
+ai/antigem/data/teams/FreshCard$Companion
+ai/antigem/data/teams/FreshRule$Companion
+ai/antigem/data/teams/Member$Companion
+ai/antigem/data/teams/MemberLook$Companion
+ai/antigem/data/teams/ModelChoice$Companion
+ai/antigem/data/teams/MorningSummary$Companion
+ai/antigem/data/teams/QuietHours$Companion
+ai/antigem/data/teams/Team$Companion
+ai/antigem/data/teams/TeamChat
+ai/antigem/data/teams/TeamSession
+ai/antigem/data/teams/mcp/TeamHistory$Entry
+ai/antigem/data/teams/mcp/TeamHistory$Source
+ai/antigem/data/teams/share/PlanMember$Companion
+ai/antigem/data/teams/share/PlanRoutine$Companion
+ai/antigem/data/teams/share/PlanTeam$Companion
+ai/antigem/data/teams/share/TeamPlan$Companion
+ai/antigem/data/teams/timers/RoutineAlarmReceiver
+ai/antigem/data/updater/PluginUpdateCheckWorker
+ai/antigem/data/updater/UpdateCheckWorker
+ai/antigem/data/voice/AgyVoiceCallService
+ai/antigem/data/voice/VoiceCallLaunchActivity
+ai/antigem/data/voice/VoiceCallTileService
+ai/antigem/data/voice/VoiceChatLine$Companion
+ai/antigem/data/voice/VoiceChatRecord$Companion
+ai/antigem/data/voice/VoiceChatsResponse$Companion
+ai/antigem/data/vscreen/VScreenBinderProvider
+ai/antigem/data/vscreen/VScreenMain
+ai/antigem/data/vscreen/VScreenService
+ai/antigem/data/vscreen/VScreenStopReceiver
+ai/antigem/domain/model/AiModel$Companion
+ai/antigem/domain/model/ApiCallUsage$Companion
+ai/antigem/domain/model/ArtifactSnapshot$Companion
+ai/antigem/domain/model/ChatAttachment$Companion
+ai/antigem/domain/model/ChatMessage$Companion
+ai/antigem/domain/model/ChoiceOption$Companion
+ai/antigem/domain/model/ChoiceQuestion$Companion
+ai/antigem/domain/model/ChoiceQuestionnaire$Companion
+ai/antigem/domain/model/Conversation
+ai/antigem/domain/model/Conversation$Companion
+ai/antigem/domain/model/McpServerSpec$Companion
+ai/antigem/domain/model/McpServerState$Companion
+ai/antigem/domain/model/McpToolInfo$Companion
+ai/antigem/domain/model/ModelQuota$Companion
+ai/antigem/domain/model/ModelQuotaGroup$Companion
+ai/antigem/domain/model/QuotaSummaryResponse$Companion
+ai/antigem/domain/model/QuotaWindowInfo$Companion
+ai/antigem/domain/model/TokenUsage$Companion
+ai/antigem/domain/model/ToolCall$Companion
+ai/antigem/theme/AppTheme
+ai/antigem/ui/agents/AgentUninstallInfo$Companion
+ai/antigem/ui/browser/BrowserExtensionManager
+ai/antigem/ui/bubble/FloatingChatActivity
+ai/antigem/ui/chat/ChatTails$DiskTail$Companion
+ai/antigem/ui/homescreen/ActionsWidget
+ai/antigem/ui/homescreen/ActionsWidgetReceiver
+ai/antigem/ui/homescreen/ChatsWidget
+ai/antigem/ui/homescreen/ChatsWidgetReceiver
+ai/antigem/ui/homescreen/RefreshScriptsAction
+ai/antigem/ui/homescreen/ScriptShortcutActivity
+ai/antigem/ui/homescreen/ScriptsWidget
+ai/antigem/ui/homescreen/ScriptsWidgetReceiver
+ai/antigem/ui/homescreen/WidgetConfigActivity
+ai/antigem/ui/miniapps/MiniAppActivity
+ai/antigem/ui/miniapps/MiniAppInstallActivity
+ai/antigem/ui/miniapps/MiniAppLaunchActivity
+ai/antigem/ui/miniapps/MiniAppPageActivity
+ai/antigem/ui/miniapps/MiniAppShareActivity
+ai/antigem/ui/miniapps/MiniAppStoreActivity
+ai/antigem/ui/miniapps/MiniAppsActivity
+ai/antigem/ui/run/RunPanelPrefs
+ai/antigem/ui/settings/ManageSpaceActivity
+ai/antigem/ui/vscreen/VScreenActivity
