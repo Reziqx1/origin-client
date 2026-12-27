@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Shield
@@ -78,24 +79,45 @@ object PermissionUtils {
             Manifest.permission.RECORD_AUDIO
         ) == PackageManager.PERMISSION_GRANTED
     }
+
+    fun supportsLocalNetworkPermission(): Boolean = Build.VERSION.SDK_INT >= 37
+
+    fun hasLocalNetworkPermission(context: Context): Boolean {
+        if (!supportsLocalNetworkPermission()) return true
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_LOCAL_NETWORK
+        ) == PackageManager.PERMISSION_GRANTED
+    }
 }
 
 /**
- * The three permissions the app asks for (notifications are needed, files and the microphone can wait), read again
+ * App permissions (notifications are needed, files, microphone and Android 17 local network can wait), read again
  * when the user comes back from Android's settings. [rememberAppPermissionsState] wires the system requests.
  */
-class AppPermissionsState internal constructor(notification: Boolean, storage: Boolean, audio: Boolean) {
+class AppPermissionsState internal constructor(
+    notification: Boolean,
+    storage: Boolean,
+    audio: Boolean,
+    localNetwork: Boolean,
+    val localNetworkSupported: Boolean,
+) {
     var notification by mutableStateOf(notification)
         internal set
     var storage by mutableStateOf(storage)
         internal set
     var audio by mutableStateOf(audio)
         internal set
+    var localNetwork by mutableStateOf(localNetwork)
+        internal set
     internal var requestNotification: () -> Unit = {}
     internal var requestStorage: () -> Unit = {}
     internal var requestAudio: () -> Unit = {}
+    internal var requestLocalNetwork: () -> Unit = {}
 
-    val allowedCount: Int get() = listOf(notification, storage, audio).count { it }
+    val totalCount: Int get() = if (localNetworkSupported) 4 else 3
+    val allowedCount: Int get() =
+        listOf(notification, storage, audio).count { it } + if (localNetworkSupported && localNetwork) 1 else 0
 }
 
 @Composable
@@ -106,7 +128,9 @@ fun rememberAppPermissionsState(): AppPermissionsState {
         AppPermissionsState(
             PermissionUtils.hasNotificationPermission(context),
             PermissionUtils.hasStoragePermission(context),
-            PermissionUtils.hasAudioPermission(context)
+            PermissionUtils.hasAudioPermission(context),
+            PermissionUtils.hasLocalNetworkPermission(context),
+            PermissionUtils.supportsLocalNetworkPermission()
         )
     }
 
@@ -117,6 +141,7 @@ fun rememberAppPermissionsState(): AppPermissionsState {
                 state.notification = PermissionUtils.hasNotificationPermission(context)
                 state.storage = PermissionUtils.hasStoragePermission(context)
                 state.audio = PermissionUtils.hasAudioPermission(context)
+                state.localNetwork = PermissionUtils.hasLocalNetworkPermission(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -161,6 +186,12 @@ fun rememberAppPermissionsState(): AppPermissionsState {
         state.storage = PermissionUtils.hasStoragePermission(context)
     }
 
+    val localNetworkLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        state.localNetwork = granted || PermissionUtils.hasLocalNetworkPermission(context)
+    }
+
     state.requestNotification = {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -169,6 +200,13 @@ fun rememberAppPermissionsState(): AppPermissionsState {
         }
     }
     state.requestAudio = { audioLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+    state.requestLocalNetwork = {
+        if (state.localNetworkSupported) {
+            localNetworkLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        } else {
+            state.localNetwork = true
+        }
+    }
     state.requestStorage = {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try {
@@ -197,7 +235,7 @@ fun rememberAppPermissionsState(): AppPermissionsState {
     return state
 }
 
-/** The card with the three permissions: each with its Allow button, a check once it is allowed. */
+/** The permission card: each with its Allow button, a check once it is allowed. */
 @Composable
 fun AppPermissionsCard(state: AppPermissionsState, modifier: Modifier = Modifier) {
     val isDark = isAppInDarkTheme() || isSystemInDarkTheme()
@@ -217,6 +255,21 @@ fun AppPermissionsCard(state: AppPermissionsState, modifier: Modifier = Modifier
                 isGranted = state.notification,
                 onAllow = { state.requestNotification() }
             )
+            if (state.localNetworkSupported) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = 68.dp),
+                    color = AppColors.border.copy(alpha = if (isDark) 0.25f else 0.6f)
+                )
+                PermissionRow(
+                    icon = Icons.Outlined.Lan,
+                    accent = GeminiBlue,
+                    title = L.components.appPermissions.localNetwork,
+                    subtitle = L.components.appPermissions.findPcsAndReachDevicesOnYourWifi,
+                    required = false,
+                    isGranted = state.localNetwork,
+                    onAllow = { state.requestLocalNetwork() }
+                )
+            }
             HorizontalDivider(
                 modifier = Modifier.padding(start = 68.dp),
                 color = AppColors.border.copy(alpha = if (isDark) 0.25f else 0.6f)
@@ -266,7 +319,8 @@ fun AppPermissionsDialog(
     val textPrimary = if (isDark) TextPrimaryDark else TextPrimaryLight
     val textSecondary = if (isDark) TextSecondaryDark else TextSecondaryLight
     val allowedCount = state.allowedCount
-    val progress by animateFloatAsState(allowedCount / 3f, label = "permProgress")
+    val totalCount = state.totalCount
+    val progress by animateFloatAsState(allowedCount / totalCount.toFloat(), label = "permProgress")
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -341,7 +395,7 @@ fun AppPermissionsDialog(
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = L.components.appPermissions.allowedcountOf3Allowed(allowedCount),
+                        text = L.components.appPermissions.allowedcountOfAllowed(allowedCount, totalCount),
                         fontSize = 12.5.sp,
                         color = textSecondary
                     )

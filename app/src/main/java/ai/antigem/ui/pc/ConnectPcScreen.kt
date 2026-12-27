@@ -1,5 +1,8 @@
 package ai.antigem.ui.pc
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,6 +31,7 @@ import androidx.compose.ui.window.DialogProperties
 import ai.antigem.data.pc.PcConnect
 import ai.antigem.data.pc.PcConnect.PairedPc
 import ai.antigem.theme.QuotaGreen
+import ai.antigem.ui.components.PermissionUtils
 import ai.antigem.ui.components.bouncyVerticalScroll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -381,7 +385,15 @@ private fun PickPc(onPick: (name: String, host: String, port: Int) -> Unit) {
     var searchError by remember { mutableStateOf<String?>(null) }
     var manual by remember { mutableStateOf(false) }
     var address by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) {
+    var localNetworkAllowed by remember { mutableStateOf(PermissionUtils.hasLocalNetworkPermission(context)) }
+    val localNetworkLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        localNetworkAllowed = granted || PermissionUtils.hasLocalNetworkPermission(context)
+    }
+    val needsLocalNetwork = PermissionUtils.supportsLocalNetworkPermission() && !localNetworkAllowed
+    LaunchedEffect(localNetworkAllowed) {
+        if (!localNetworkAllowed) return@LaunchedEffect
         try {
             PcConnect.discover(context).collect { nearby = it }
         } catch (e: Exception) {
@@ -391,7 +403,25 @@ private fun PickPc(onPick: (name: String, host: String, port: Int) -> Unit) {
     }
 
     Text(L.pc.connectPc.onThePcOpenAntigemIn, fontSize = 13.sp, lineHeight = 18.sp)
-    if (nearby.isEmpty()) {
+    if (needsLocalNetwork) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    L.pc.connectPc.localNetworkPermissionNeeded,
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                )
+                Button(onClick = { localNetworkLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) }) {
+                    Text(L.common.allow)
+                }
+            }
+        }
+    } else if (nearby.isEmpty()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
             Spacer(Modifier.width(10.dp))

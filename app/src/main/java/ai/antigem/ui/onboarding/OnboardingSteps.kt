@@ -284,7 +284,7 @@ private fun FeatureRow(icon: ImageVector, title: String, text: String) {
 
 // ------------------------------------------------------------------ permissions
 
-/** Step 1: notifications (needed: the agents keep working in the background), files and microphone (optional). */
+/** Step 1: notifications (needed: the agents keep working in the background), files, microphone and local network (optional). */
 @Composable
 internal fun PermissionsStep(onNext: () -> Unit) {
     val state = rememberAppPermissionsState()

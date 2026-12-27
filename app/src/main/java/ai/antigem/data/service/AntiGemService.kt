@@ -10,14 +10,13 @@ import android.app.Service
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
-import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
@@ -33,6 +32,7 @@ import ai.antigem.MainActivity
 import ai.antigem.R
 import ai.antigem.data.local.LocalServerManager
 import ai.antigem.data.local.LocalTerminalManager
+import ai.antigem.data.platform.RunProtection
 import ai.antigem.ui.bubble.FloatingChatActivity
 import ai.antigem.ui.components.PermissionUtils
 import ai.antigem.ui.components.pet.PetFloating
@@ -159,17 +159,10 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
         }
 
         fun requestDisableBatteryOptimizations(context: Context) {
-            try {
-                val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-                if (powerManager != null && !powerManager.isIgnoringBatteryOptimizations(context.packageName)) {
-                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                        data = Uri.parse("package:${context.packageName}")
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    context.startActivity(intent)
-                }
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed requesting battery optimization ignore: ${e.message}")
+            val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            if (powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true) return
+            if (!RunProtection.openBatteryOptimization(context)) {
+                Log.w(TAG, "Failed requesting battery optimization ignore")
             }
         }
     }
@@ -290,7 +283,12 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
     private fun runStartForeground(): Boolean {
         return try {
             setupNotificationChannel()
-            startForeground(NOTIFICATION_ID, buildNotification())
+            val notification = buildNotification()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
             foreground.value = this
             true
         } catch (e: RuntimeException) {
@@ -370,7 +368,7 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
         val priority = if (wakeLockHeld) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("AntiGem")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText(notificationText)
             .setSmallIcon(R.drawable.ic_notif_antigem)
             .setContentIntent(pendingIntent)

@@ -172,6 +172,7 @@ private fun topIcon(section: SettingsSection): Pair<ImageVector, Color> {
         SettingsSection.NETWORK_INTERCEPTOR -> Icons.Outlined.NetworkCheck to c.accentTeal
         SettingsSection.BACKUPS -> Icons.Outlined.Backup to c.info
         SettingsSection.DATA_PROTECTION -> Icons.Outlined.Security to c.success
+        SettingsSection.RUN_PROTECTION -> Icons.Outlined.PowerSettingsNew to c.warning
         SettingsSection.PROJECT_CHECKPOINTS -> Icons.Outlined.History to c.info
         SettingsSection.CONNECT_PC -> Icons.Outlined.Computer to c.accentTeal
         SettingsSection.STEM_RENDERING -> Icons.Outlined.Science to c.accentTeal

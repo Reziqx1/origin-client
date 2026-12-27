@@ -144,6 +144,7 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     TERMUX_ONLY({ L.settings.dialog.termuxOnly }, { L.settings.dialog.worksWithTheTermuxEnvironment }),
     BACKUPS({ L.settings.dialog.backupsRestore }, { L.settings.dialog.backUpTheLinuxEnvironmentAgent }),
     DATA_PROTECTION({ L.settings.dialog.dataLossProtection }, { L.settings.dialog.uninstallShieldAppInfoClearData }),
+    RUN_PROTECTION({ L.settings.runProtection.title }, { L.settings.runProtection.subtitle }),
     PROJECT_CHECKPOINTS({ L.settings.dialog.projectCheckpoints }, { L.settings.dialog.goBackToBeforeAnyChat }),
     COMMANDS({ L.settings.dialog.commandsPermissions }, { L.settings.dialog.autoRunPolicySandboxModeAnd }),
     ANTIGRAVITY({ L.common.antigravity }, { L.settings.dialog.accountCliMcpServersSkillsPlugins }),
@@ -977,6 +978,11 @@ fun SettingsDialog(
                         cardBorder = cardBorder
                     )
 
+                    SettingsSection.RUN_PROTECTION -> RunProtectionScreen(
+                        cardBg = cardBg,
+                        cardBorder = cardBorder
+                    )
+
                     SettingsSection.COMMANDS -> CommandsSubScreen(
                         commandAutoExecutionPolicy = commandAutoExecutionPolicy,
                         commandSandboxEnabled = commandSandboxEnabled,
@@ -1449,7 +1455,8 @@ private fun MainSettingsMenu(
                 // backups are of the phone's own Linux environment, so only with it installed and not in server mode
                 if (isLocalToolsInstalled && !ai.antigem.data.preferences.AuthPreferences.currentRemoteMode)
                     row(SettingsSection.BACKUPS, Icons.Outlined.Backup, c.info) else null,
-                row(SettingsSection.DATA_PROTECTION, Icons.Outlined.Security, c.success)
+                row(SettingsSection.DATA_PROTECTION, Icons.Outlined.Security, c.success),
+                row(SettingsSection.RUN_PROTECTION, Icons.Outlined.PowerSettingsNew, c.warning)
             ),
             listOfNotNull(
                 row(SettingsSection.UPDATES, Icons.Outlined.SystemUpdateAlt, c.info),
