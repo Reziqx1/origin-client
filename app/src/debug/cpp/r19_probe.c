@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -133,6 +134,58 @@ static int test_pty(void) {
     return used > 0 ? 0 : 1;
 }
 
+#if defined(__aarch64__)
+static int test_mmap_exec(const char *app_data_elf) {
+    long page = sysconf(_SC_PAGESIZE);
+    // mov w0, #123; ret
+    static const unsigned char stub[] = {0x60, 0x0f, 0x80, 0x52, 0xc0, 0x03, 0x5f, 0xd6};
+    void *mem = mmap(NULL, (size_t)page, PROT_READ | PROT_WRITE,
+                     MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (mem == MAP_FAILED) {
+        printf("MMAP_ANON_RW_FAILED errno=%d (%s)\n", errno, strerror(errno));
+    } else {
+        memcpy(mem, stub, sizeof(stub));
+        int prc = mprotect(mem, (size_t)page, PROT_READ | PROT_EXEC);
+        int saved = errno;
+        printf("MMAP_ANON_RW=ok MPROTECT_RX_RC=%d errno=%d (%s)", prc, saved, strerror(saved));
+        if (prc == 0) {
+            int (*fn)(void) = (int (*)(void))mem;
+            printf(" CALL_RESULT=%d", fn());
+        }
+        printf("\n");
+        munmap(mem, (size_t)page);
+    }
+
+    if (!app_data_elf) {
+        printf("MMAP_FILE_EXEC=skipped\n");
+        return 1;
+    }
+    int fd = open(app_data_elf, O_RDONLY);
+    if (fd < 0) {
+        printf("MMAP_FILE_OPEN_ERR=%d (%s)\n", errno, strerror(errno));
+        return 1;
+    }
+    struct stat st;
+    if (fstat(fd, &st) != 0) {
+        printf("MMAP_FILE_STAT_ERR=%d (%s)\n", errno, strerror(errno));
+        close(fd);
+        return 1;
+    }
+    void *fm = mmap(NULL, (size_t)st.st_size, PROT_READ | PROT_EXEC, MAP_PRIVATE, fd, 0);
+    int saved = fm == MAP_FAILED ? errno : 0;
+    printf("MMAP_FILE_EXEC path=%s size=%lld result=%s errno=%d (%s)\n",
+           app_data_elf, (long long)st.st_size, fm == MAP_FAILED ? "FAILED" : "ok",
+           saved, strerror(saved));
+    if (fm != MAP_FAILED) {
+        munmap(fm, (size_t)st.st_size);
+        close(fd);
+        return 0;
+    }
+    close(fd);
+    return 1;
+}
+#endif
+
 int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IONBF, 0);
     printf("R19_PROBE_START\n");
@@ -140,6 +193,9 @@ int main(int argc, char **argv) {
     int rc = 0;
     rc |= test_file_io(argc > 1 ? argv[1] : NULL);
     rc |= test_pty();
+#if defined(__aarch64__)
+    rc |= test_mmap_exec(argc > 2 ? argv[2] : NULL);
+#endif
     printf("R19_PROBE_DONE rc=%d\n", rc);
     return rc;
 }

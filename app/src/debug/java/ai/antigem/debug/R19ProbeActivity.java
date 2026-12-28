@@ -50,7 +50,9 @@ public class R19ProbeActivity extends Activity {
 
         if (exe.exists()) {
             runCommand(sb, "NATIVE_LIB_EXEC",
-                    exe.getAbsolutePath(), new File(filesDir, "r19_fileio.txt").getAbsolutePath());
+                    exe.getAbsolutePath(),
+                    new File(filesDir, "r19_fileio.txt").getAbsolutePath(),
+                    dataCopy.getAbsolutePath());
         }
         if (dataCopy.exists()) {
             runCommand(sb, "APP_DATA_EXEC",
