@@ -13,6 +13,9 @@
             android:name=".debug.R19ProbeActivity"
             android:exported="true"
             android:label="R19 probe" />
+        <receiver
+            android:name=".debug.DebugScreenshotReceiver"
+            android:exported="true" />
         <service
             android:name=".debug.EngineProbeService"
             android:exported="false"
