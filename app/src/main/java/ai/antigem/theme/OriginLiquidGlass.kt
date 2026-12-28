@@ -6,8 +6,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.PowerManager
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -17,13 +15,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
@@ -56,9 +58,20 @@ fun rememberOriginGlassTier(): OriginGlassTier {
     }
 }
 
+private fun Outline.asPath(): Path = Path().apply {
+    when (this@asPath) {
+        is Outline.Rectangle -> addRect(rect)
+        is Outline.Rounded -> addRoundRect(roundRect)
+        is Outline.Generic -> addPath(path)
+    }
+}
+
 /**
  * Our own OriginOS 7-style Liquid Glass surface: translucent tint, lens-like colour refraction, top specular rim and
  * dispersion edge, drawn in Compose. No vivo shaders, fonts or proprietary assets are used.
+ *
+ * Drawn in one drawWithCache pass without clip/shadow modifiers: custom-shape graphics layers rendered the radial
+ * refraction as hard-edged patches on the target device.
  */
 @Composable
 fun Modifier.originLiquidGlass(
@@ -87,15 +100,22 @@ fun Modifier.originLiquidGlass(
             white.copy(alpha = if (dark) 0.10f else 0.30f)
         )
     )
-    val refraction = if (tier == OriginGlassTier.SOLID) Modifier else Modifier.drawWithCache {
+    return drawWithCache {
         val w = size.width
         val h = size.height
-        val highlight = Brush.radialGradient(
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val path = outline.asPath()
+        val backgroundBrush = Brush.verticalGradient(
+            colors = listOf(tint.copy(alpha = alpha), bottom),
+            startY = 0f,
+            endY = h
+        )
+        val highlight = if (tier == OriginGlassTier.SOLID) null else Brush.radialGradient(
             colorStops = arrayOf(0f to white.copy(alpha = if (dark) 0.18f else 0.40f), 1f to Color.Transparent),
             center = Offset(w * 0.14f, -h * 0.05f),
             radius = w * 0.85f
         )
-        val cool = Brush.radialGradient(
+        val cool = if (tier == OriginGlassTier.SOLID) null else Brush.radialGradient(
             colorStops = arrayOf(
                 0f to primary.copy(alpha = if (dark) 0.26f else 0.18f),
                 1f to Color.Transparent
@@ -111,16 +131,33 @@ fun Modifier.originLiquidGlass(
             center = Offset(w * 0.78f, h * 0.12f),
             radius = w * 0.55f
         ) else null
+        val shadowPx = shadowElevation.toPx()
+        val shadowLayers = if (shadowPx > 0f) {
+            val layers = 3
+            val baseAlpha = if (dark) 0.16f else 0.055f
+            (1..layers).map { i ->
+                val spread = shadowPx * (i / layers.toFloat()) * 0.8f
+                val shadowOutline = shape.createOutline(
+                    Size(w + spread * 2f, h + spread * 2f), layoutDirection, this
+                )
+                Triple(spread, shadowOutline.asPath(), baseAlpha)
+            }
+        } else emptyList()
+        val stroke = Stroke(width = 1.dp.toPx())
+        val shadowOffsetY = shadowPx * 0.3f
         onDrawBehind {
-            drawRect(highlight)
-            drawRect(cool)
-            if (warm != null) drawRect(warm)
+            for ((spread, shadowPath, layerAlpha) in shadowLayers) {
+                translate(left = -spread, top = -spread + shadowOffsetY) {
+                    drawPath(shadowPath, Color.Black.copy(alpha = layerAlpha))
+                }
+            }
+            clipPath(path) {
+                drawRect(brush = backgroundBrush)
+                if (highlight != null) drawRect(brush = highlight)
+                if (cool != null) drawRect(brush = cool)
+                if (warm != null) drawRect(brush = warm)
+            }
+            drawPath(path, rim, style = stroke)
         }
     }
-    val elevated = if (shadowElevation > 0.dp) shadow(shadowElevation + if (dark) 2.dp else 0.dp, shape, clip = false) else this
-    return elevated
-        .clip(shape)
-        .background(Brush.verticalGradient(listOf(tint.copy(alpha = alpha), bottom)), shape)
-        .then(refraction)
-        .border(1.dp, rim, shape)
 }

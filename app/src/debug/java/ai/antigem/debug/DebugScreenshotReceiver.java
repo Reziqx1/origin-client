@@ -34,34 +34,44 @@ public class DebugScreenshotReceiver extends BroadcastReceiver {
         final Context app = context.getApplicationContext();
         new Handler(Looper.getMainLooper()).post(() -> {
             Window window = activity.getWindow();
+            if (window == null) {
+                pending.finish();
+                return;
+            }
             View decor = window.getDecorView();
             int w = decor.getWidth();
             int h = decor.getHeight();
-            if (w <= 0 || h <= 0) {
-                Log.w(TAG, "empty window " + w + "x" + h);
+            if (!decor.isAttachedToWindow() || w <= 0 || h <= 0) {
+                Log.w(TAG, "window not ready " + w + "x" + h);
                 pending.finish();
                 return;
             }
             Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            PixelCopy.request(window, bmp, result -> {
-                if (result != PixelCopy.SUCCESS) {
-                    Log.w(TAG, "PixelCopy failed " + result);
-                    bmp.recycle();
-                    pending.finish();
-                    return;
-                }
-                new Thread(() -> {
-                    File out = new File(app.getFilesDir(), name);
-                    try (FileOutputStream fos = new FileOutputStream(out)) {
-                        bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
-                        Log.i(TAG, "saved " + out.getAbsolutePath() + " " + w + "x" + h);
-                    } catch (Exception e) {
-                        Log.e(TAG, "write failed", e);
+            try {
+                PixelCopy.request(window, bmp, result -> {
+                    if (result != PixelCopy.SUCCESS) {
+                        Log.w(TAG, "PixelCopy failed " + result);
+                        bmp.recycle();
+                        pending.finish();
+                        return;
                     }
-                    bmp.recycle();
-                    pending.finish();
-                }, "screenshot-write").start();
-            }, new Handler(Looper.getMainLooper()));
+                    new Thread(() -> {
+                        File out = new File(app.getFilesDir(), name);
+                        try (FileOutputStream fos = new FileOutputStream(out)) {
+                            bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                            Log.i(TAG, "saved " + out.getAbsolutePath() + " " + w + "x" + h);
+                        } catch (Exception e) {
+                            Log.e(TAG, "write failed", e);
+                        }
+                        bmp.recycle();
+                        pending.finish();
+                    }, "screenshot-write").start();
+                }, new Handler(Looper.getMainLooper()));
+            } catch (RuntimeException e) {
+                Log.w(TAG, "PixelCopy threw", e);
+                bmp.recycle();
+                pending.finish();
+            }
         });
     }
 }
