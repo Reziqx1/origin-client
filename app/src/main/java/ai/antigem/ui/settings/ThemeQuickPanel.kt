@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.antigem.theme.ThemeManager
+import ai.antigem.theme.originLiquidGlass
 import ai.antigem.i18n.L
 import ai.antigem.ui.components.LocalTalkBackOn
 import ai.antigem.ui.components.a11yMinTouchTarget
@@ -58,11 +59,16 @@ fun ThemeQuickPanel(themeMode: String, onSetThemeMode: (String) -> Unit, onClose
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, onSurface.copy(alpha = 0.10f)),
-        shadowElevation = 18.dp
+            .padding(horizontal = 10.dp, vertical = 10.dp)
+            .originLiquidGlass(
+                shape = RoundedCornerShape(24.dp),
+                tint = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadowElevation = 14.dp
+            ),
+        shape = RoundedCornerShape(24.dp),
+        color = androidx.compose.ui.graphics.Color.Transparent,
+        border = null,
+        shadowElevation = 0.dp
     ) {
         Column(Modifier.padding(top = 10.dp, bottom = 12.dp)) {
             Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -680,6 +680,11 @@ fun SettingsDialog(
         ) {
             // Top App Bar
             TopAppBar(
+                modifier = Modifier.originLiquidGlass(
+                    shape = androidx.compose.ui.graphics.RectangleShape,
+                    tint = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 0.dp
+                ),
                 title = {
                     // a Claude Code page names itself here (it has no header of its own)
                     val isClaudePage = currentSection == SettingsSection.CLAUDE_PAGE && claude != null
@@ -738,13 +743,8 @@ fun SettingsDialog(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = chatPartBackground()
+                    containerColor = Color.Transparent
                 )
-            )
-
-            HorizontalDivider(
-                thickness = 0.8.dp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
             )
 
             // Animated Screen Content
