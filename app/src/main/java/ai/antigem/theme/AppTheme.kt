@@ -322,8 +322,9 @@ object ThemeTokens {
 object BuiltInThemes {
     const val LIGHT_DEFAULT = "origin_light"
     const val DARK_DEFAULT = "origin_dark"
-    /** The original AntiGem dark look (no longer the default; the id stays so a saved choice still finds it). */
+    /** The original AntiGem looks (no longer the default; the ids stay so saved choices and old cards still resolve). */
     private const val ANTIGEM_DARK = "antigem_dark"
+    private const val ANTIGEM_LIGHT = "antigem_light"
 
     /** How many themes at the top of each side's list are marked as recommended (the first is the default). */
     const val RECOMMENDED_COUNT = 3
@@ -333,7 +334,7 @@ object BuiltInThemes {
 
     /** The original AntiGem look, exactly as before themes existed (other Material slots stay at Material's defaults). */
     private fun antigem(dark: Boolean) = AppTheme(
-        id = if (dark) ANTIGEM_DARK else LIGHT_DEFAULT,
+        id = if (dark) ANTIGEM_DARK else ANTIGEM_LIGHT,
         name = if (dark) L.theme.appTheme.amberNight else L.theme.appTheme.porcelain,
         dark = dark, builtIn = true,
         about = if (dark) L.theme.appTheme.antigemsOriginalWarmDarkLookWith else L.theme.appTheme.antigemsOriginalCleanLightLookWith,
