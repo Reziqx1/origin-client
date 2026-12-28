@@ -63,6 +63,18 @@ class MainActivity : ComponentActivity() {
 
     private val chatViewModel: ChatViewModel by lazy { ChatViewModelHolder.get(application) }
 
+    private val displayRefreshRate by lazy { ai.antigem.data.platform.DisplayRefreshRate(this) }
+
+    override fun onStart() {
+        super.onStart()
+        displayRefreshRate.start()
+    }
+
+    override fun onStop() {
+        displayRefreshRate.stop()
+        super.onStop()
+    }
+
     /** A two-finger tap anywhere opens/closes the page overview (only while the overview is in use, see setContent). */
     private val twoFingerTaps = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     @Volatile private var twoFingerTapEnabled = false

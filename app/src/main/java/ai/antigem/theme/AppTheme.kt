@@ -320,8 +320,8 @@ object ThemeTokens {
 
 /** The themes that come with the app. */
 object BuiltInThemes {
-    const val LIGHT_DEFAULT = "antigem_light"
-    const val DARK_DEFAULT = "discord"
+    const val LIGHT_DEFAULT = "origin_light"
+    const val DARK_DEFAULT = "origin_dark"
     /** The original AntiGem dark look (no longer the default; the id stays so a saved choice still finds it). */
     private const val ANTIGEM_DARK = "antigem_dark"
 
@@ -457,6 +457,11 @@ object BuiltInThemes {
         listOf(
             // light, best first: the first is the default and the first RECOMMENDED_COUNT are marked as recommended. The
             // themes with a wallpaper come right after the default (TEST)
+            seeded("origin_light", L.theme.appTheme.originLight, L.theme.appTheme.originLightAbout, false,
+                0xFFF5F6F8, 0xFFF5F6F8, 0xFFFFFFFF, 0xFFECEFF3, 0xFF0B0D12, 0xFF5A6270,
+                0xFF1F6FEB, 0xFF4C8DFF, 0xFF00A8FC, 0xFF16A34A, 0xFFD97706, 0xFFDC2626, 0xFF1F6FEB,
+                0xFF0C0E19, listOf(0xFF1F6FEB, 0xFF0F766E, 0xFF15803D, 0xFFC2410C, 0xFF6B7280, 0xFF7C3AED, 0xFFB45309, 0xFF475569)
+            ).whiteOnRedButtons().lightTerminal(),
             antigem(false),
             seeded("lavender", L.theme.appTheme.lavender, L.theme.appTheme.softLilacWithAVioletAccent, false,
                 0xFFF8F6FD, 0xFFF8F6FD, 0xFFFFFFFF, 0xFFECE7F8, 0xFF241B3A, 0xFF655B7F,
@@ -523,6 +528,11 @@ object BuiltInThemes {
                 0xFF268BD2, 0xFF2AA198, 0xFF6C71C4, 0xFF859900, 0xFFB58900, 0xFFDC322F, 0xFF268BD2,
                 0xFF002B36, listOf(0xFF859900, 0xFFB58900, 0xFF2AA198, 0xFFD33682, 0xFF657B83, 0xFF268BD2, 0xFFCB4B16, 0xFF93A1A1)),
             // dark: the same
+            seeded("origin_dark", L.theme.appTheme.originDark, L.theme.appTheme.originDarkAbout, true,
+                0xFF08090B, 0xFF111317, 0xFF171A20, 0xFF22262E, 0xFFF4F6FA, 0xFFA5ACBA,
+                0xFF4C8DFF, 0xFF7AB0FF, 0xFF5EEAD4, 0xFF38C793, 0xFFF4B740, 0xFFFF5D5D, 0xFF4C8DFF,
+                0xFF0C0E15, listOf(0xFF8FB8FF, 0xFF5EEAD4, 0xFF8FE3B0, 0xFFFFB86B, 0xFF6B7285, 0xFF9CC2FF, 0xFFF4A9D8, 0xFFC5CCDA)
+            ).whiteOnRedButtons(),
             discord(),
             seeded("obsidian", L.theme.appTheme.obsidian, L.theme.appTheme.refinedDeepBlackWithLayeredSurfaces, true,
                 0xFF0D0E12, 0xFF0D0E12, 0xFF16181D, 0xFF1F2229, 0xFFECEDF0, 0xFF9297A3,

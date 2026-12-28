@@ -349,11 +349,12 @@ private fun BoxScope.ChatJumpButton(
                 .a11yMinTouchTarget(talkBackOn)
                 .size(38.dp)
                 .graphicsLayer { alpha = buttonAlpha }
+                .originLiquidGlass(CircleShape, MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp))
                 .clip(CircleShape)
                 .clickable(role = Role.Button) { onJump() },
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp).copy(alpha = config.defaultOpacity),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+            color = Color.Transparent,
+            border = null
         ) {
             Box(
                 contentAlignment = Alignment.Center,

@@ -682,19 +682,17 @@ fun ChatInputBar(
                 modifier = Modifier.padding(bottom = 6.dp)
             )
 
-            // Claude-style unified rounded input card
+            // Origin Liquid Glass unified input card
             val cardColor = AppColors.card
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (expanded) Modifier.weight(1f) else Modifier),
+                    .then(if (expanded) Modifier.weight(1f) else Modifier)
+                    .originLiquidGlass(RoundedCornerShape(24.dp), cardColor),
                 shape = RoundedCornerShape(24.dp),
-                color = if (hasThemeWallpaper()) cardColor.copy(alpha = cardColor.alpha * 0.72f) else cardColor,
+                color = Color.Transparent,
                 contentColor = contentColorFor(cardColor),
-                border = BorderStroke(
-                    1.dp,
-                    if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                )
+                border = null
             ) {
                 if (isRecordingAudio) {
                     val infiniteTransition = rememberInfiniteTransition(label = "recPulse")
