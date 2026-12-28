@@ -9,6 +9,10 @@
             android:name=".debug.EngineProbeActivity"
             android:exported="true"
             android:label="Engine probe" />
+        <activity
+            android:name=".debug.R19ProbeActivity"
+            android:exported="true"
+            android:label="R19 probe" />
         <service
             android:name=".debug.EngineProbeService"
             android:exported="false"

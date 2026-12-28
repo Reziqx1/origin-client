@@ -1128,6 +1128,34 @@ val checkVersionJson = tasks.register<CheckVersionJsonTask>("checkVersionJson") 
 }
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(checkVersionJson) }
 
+// Debug-only R-19 probe: a PIE executable compiled by the NDK clang and packed as libR19Probe.so. Legacy packaging
+// extracts it to nativeLibraryDir so the probe can test exec from there at targetSdk 37.
+val r19ProbeJniLibsDir = layout.buildDirectory.dir("generated/r19Probe/jniLibs")
+val buildR19Probe = tasks.register<Exec>("buildR19Probe") {
+    val abi = if (isX86) "x86_64" else "arm64-v8a"
+    val triple = if (isX86) "x86_64-linux-android" else "aarch64-linux-android"
+    val host = if (System.getProperty("os.name").startsWith("Mac")) "darwin-x86_64" else "linux-x86_64"
+    val sdkDir = androidComponents.sdkComponents.sdkDirectory.get().asFile
+    val ndkRoots = listOfNotNull(System.getenv("ANDROID_NDK_HOME"), System.getenv("ANDROID_NDK_LATEST_HOME")).map(::File) +
+        (sdkDir.resolve("ndk").listFiles()?.sortedByDescending { it.name } ?: emptyList())
+    val clang = ndkRoots.map { File(it, "toolchains/llvm/prebuilt/$host/bin/${triple}24-clang") }
+        .firstOrNull { it.exists() }
+        ?: throw GradleException("R-19 probe needs the Android NDK: install one in $sdkDir/ndk or set ANDROID_NDK_HOME")
+    val source = layout.projectDirectory.file("src/debug/cpp/r19_probe.c")
+    val outDir = r19ProbeJniLibsDir.get().asFile
+    inputs.file(source)
+    outputs.dir(outDir)
+    doFirst { File(outDir, abi).mkdirs() }
+    commandLine(
+        clang.absolutePath, "-O2", "-fPIE", "-pie", "-Wl,-z,max-page-size=16384",
+        "-o", File(outDir, "$abi/libR19Probe.so").absolutePath, source.asFile.absolutePath
+    )
+}
+android.sourceSets.getByName("debug").jniLibs.srcDir(r19ProbeJniLibsDir)
+tasks.matching {
+    it.name.contains("Debug") && (it.name.contains("JniLib") || it.name.contains("NativeLib"))
+}.configureEach { dependsOn(buildR19Probe) }
+
 androidComponents {
     onVariants { variant ->
         variant.sources.kotlin?.addGeneratedSourceDirectory(generateChangelog, GenerateChangelogTask::outputDir)
@@ -1137,7 +1165,10 @@ androidComponents {
         // Debug builds are their own app, origin.dbg ("Origin Client Dev"), so they install next to the release one.
         // Both ids (origin.clt/origin.dbg) are exactly 10 characters like com.termux, so Termux packages rewrite
         // byte for byte (ADR-002). All ABIs use the same debug id.
-        if (variant.buildType == "debug") variant.applicationId.set("origin.dbg")
+        if (variant.buildType == "debug") {
+            variant.applicationId.set("origin.dbg")
+            variant.packaging.jniLibs.useLegacyPackaging.set(true)
+        }
 
         val amBuildType = if (variant.buildType == "release") "release" else "debug"
         val termuxAm = tasks.register<TermuxAmAssetTask>("termuxAm${variant.name.replaceFirstChar { it.uppercase() }}") {
