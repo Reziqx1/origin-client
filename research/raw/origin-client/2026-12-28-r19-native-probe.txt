@@ -1,0 +1,72 @@
+# R-19 targetSdk 37 nativeLibraryDir + PTY + mmap probe (2026-12-28)
+
+Device: ADB target `emulator-5554` (properties report iQOO I2221, vivo, Android 17/Sdk 37,
+OriginOS 7 `PD2352CF_EX_A_17.2.10.3.W30`).
+
+## Build and packaging
+
+Build commit `3dcd360`, CI run `52273067104` (green); debug APK
+`originClient-debug.apk` SHA-256
+`3cd2804dca22f10458345e6b77053075e2797dda5ada5e2f644924d48220cbad`.
+Debug-only `useLegacyPackaging = true` + NDK clang PIE executable built from
+`app/src/debug/cpp/r19_probe.c` and packaged as `lib/arm64-v8a/libR19Probe.so`:
+
+```text
+unzip -l: 8744  lib/arm64-v8a/libR19Probe.so
+dumpsys package origin.dbg:
+  extractNativeLibs=true
+  legacyNativeLibraryDir=/data/app/~~97uzozyKS9rTekX5QsXPlg==/origin.dbg-xT5NQK0K5EqPH1Xm1fnZRw==/lib
+ls -lZ .../lib/arm64:
+  -rwxr-xr-x 1 system system u:object_r:apk_data_file:s0 8744 libR19Probe.so
+```
+
+`adb install -r` over commit `301c5a2` failed with
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE` because run `52273067104` missed the new keystore
+cache (`Cache not found for input keys: android-debug-keystore-v1`) while run `52271838405`
+was still saving it; a clean install after `uninstall` succeeded. Run `52273067104`'s post
+save failed (`another job may be creating this cache`), so the cache holds run `52271838405`'s
+key.
+
+## Probe result (Verified)
+
+`R19ProbeActivity` runs inside the app process (`untrusted_app`) and executes the extracted
+`libR19Probe.so` with `ProcessBuilder`, passing the app-data copy path:
+
+```text
+nativeLibraryDir=/data/app/~~.../lib/arm64
+exe=/data/app/~~.../lib/arm64/libR19Probe.so exists=true canExecute=true len=8744
+appDataCopy=/data/user/0/origin.dbg/files/r19_copy exists=true canExecute=true len=8744
+--- NATIVE_LIB_EXEC ---
+exit=0
+R19_PROBE_START
+SELF_EXE=/data/app/~~.../lib/arm64/libR19Probe.so
+SELINUX=u:r:untrusted_app:s0:c67,c257,c512,c768
+UID=10323 EUID=10323 PID=31392
+FILE_IO_WRITE=15 READ=15 CONTENT=R19_FILE_IO_OK
+PTY_PTN=2 PTY_READ=21 PTY_OUTPUT=PTY_CHILD_OK
+10323
+PTY_CHILD_EXIT=0
+R19_PROBE_DONE rc=0
+--- APP_DATA_EXEC ---
+error=java.io.IOException: Cannot run program "/data/user/0/origin.dbg/files/r19_copy": error=13, Permission denied
+--- SYSTEM_SH_EXEC ---
+exit=0
+SYSTEM_SH_OK
+10323
+```
+
+Verified:
+- At targetSdk 37, executing an app-data ELF (mode 700, `canExecute=true`) fails with EACCES
+  under `untrusted_app`.
+- A PIE executable packaged as `lib*.so` and extracted to `nativeLibraryDir` via debug
+  `useLegacyPackaging=true` (`android:extractNativeLibs=true`, label `apk_data_file`, mode 755)
+  executes successfully as `untrusted_app` (new child process, same uid).
+- File open/write/read works; `/dev/ptmx` + `/dev/pts/2` PTY works; child `/system/bin/sh`
+  executes on the slave PTY, writes output, and exits 0; `/system/bin/sh` directly also works.
+- Earlier ad-hoc checks: executing a copy in `/data/local/tmp` or the bundled glibc loader from
+  app data also failed with Permission denied (run-as and terminal untrusted_app contexts).
+
+## Pending in this probe
+
+The extended probe (commit `d56c4e7`) adds anonymous RW->RX `mmap`/call and file-backed
+`mmap(PROT_EXEC)` on an app-data ELF test. Results to be appended.

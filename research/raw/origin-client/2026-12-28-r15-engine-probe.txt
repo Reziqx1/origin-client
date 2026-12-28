@@ -1,0 +1,117 @@
+# R-15 :engine two-process spike on device (2026-12-28)
+
+Device: ADB target `emulator-5554` (properties report iQOO I2221, vivo, Android 17/Sdk 37,
+OriginOS 7 `PD2352CF_EX_A_17.2.10.3.W30`).
+Build: commit `301c5a2`, CI run `52271838405` (green), debug APK
+`originClient-debug.apk` SHA-256
+`62362f55f09331711e2af17be2dde3f98a86f61d86f9328a3140c99dcb6ff0c2`.
+Install: `adb uninstall origin.dbg` (old CI key) then `adb install` succeeded; `pm grant origin.dbg
+android.permission.POST_NOTIFICATIONS`.
+Debug-only probe (not in release): `EngineProbeActivity` in default process; `EngineProbeService`
+in process `origin.dbg:engine`, `foregroundServiceType="specialUse"`, START_STICKY, SQLite event
+log `databases/engine_probe.db`, Messenger status replies every 1 s from the UI. Service also
+holds a 60-minute partial wake lock and 2 s ticker writing TICK rows.
+
+## Baseline start (Verified)
+
+```text
+am start -W -n origin.dbg/ai.antigem.debug.EngineProbeActivity -> Complete
+ps: 19937 origin.dbg; 20026 origin.dbg:engine
+ServiceRecord{9f0eb2e u0 origin.dbg/ai.antigem.debug.EngineProbeService}
+  processName=origin.dbg:engine
+  app=ProcessRecord{863765 20026:origin.dbg:engine/u0a322}
+  isForeground=true foregroundId=1338 types=0x40000000
+NotificationRecord pkg=origin.dbg id=1338 channel=engine_probe_channel
+  flags=ONGOING_EVENT|NO_CLEAR|FOREGROUND_SERVICE
+  android.title=String (Engine probe running)
+  android.text=String (boot 1 · pid 20026)
+UI: Engine process probe
+  uiPid=19937 bound=true dbEventsFromUi=9
+  enginePid=20026 boot=1 ticks=5 dbEvents=9 startedAt=1798452895559
+```
+
+## UI process killed (Verified)
+
+`run-as origin.dbg kill -9 19937; sleep 6`:
+
+```text
+ps: 20026 origin.dbg:engine        (UI process gone; engine PID unchanged)
+ServiceRecord isForeground=true foregroundId=1338 types=0x40000000
+```
+
+Relaunch `EngineProbeActivity`:
+
+```text
+ps: 20026 origin.dbg:engine; 21013 origin.dbg (new UI PID)
+uiPid=21013 bound=true dbEventsFromUi=23
+enginePid=20026 boot=1 ticks=17 dbEvents=23 startedAt=1798452895559
+```
+
+Engine kept ticking while no UI process existed; rebind returned to the same engine PID, boot=1,
+same startedAt, with tick/event counts advanced (5 -> 17 ticks, 9 -> 23 events including BIND).
+
+## Recents task removal (Verified)
+
+Recents showed card "Engine probe" [324,339][959,400]; swiped card up:
+`input swipe 640 900 640 150 250; sleep 2.5`:
+
+```text
+ps: 20026 origin.dbg:engine; 21013 origin.dbg
+ServiceRecord isForeground=true foregroundId=1338 types=0x40000000
+topResumedActivity=com.android.launcher3/.bbk.launcher2.Launcher
+logcat: I/EngineProbe(20026): task removed; staying alive
+```
+
+Relaunch:
+
+```text
+uiPid=21013 bound=true dbEventsFromUi=47
+enginePid=20026 boot=1 ticks=39 dbEvents=47 startedAt=1798452895559
+```
+
+`onTaskRemoved` ran, the task left recents, and the engine stayed foreground in the same process.
+UI process 21013 remained cached (not killed by task removal in this observation).
+
+## Engine process killed (Verified)
+
+`run-as origin.dbg kill -9 20026; sleep 5`:
+
+```text
+ps: 21013 origin.dbg; 22369 origin.dbg:engine  (sticky restart)
+ServiceRecord{9f0eb2e ...} processName=origin.dbg:engine
+  app=ProcessRecord{e6914f 22369:origin.dbg:engine/u0a322}
+  isForeground=true foregroundId=1338 types=0x40000000
+logcat: I/EngineProbe(22369): service created pid=22369 boot=2
+topResumedActivity=origin.dbg/ai.antigem.debug.EngineProbeActivity
+```
+
+After 2 s the existing UI activity had reconnected automatically:
+
+```text
+uiPid=21013 bound=true dbEventsFromUi=59
+enginePid=22369 boot=2 ticks=5 dbEvents=59 startedAt=1798452983493
+```
+
+SQLite events persisted across the engine restart (59 events; boot counter 2). Rebind to a
+restarted engine took under ~2 s; the UI PID stayed the same.
+
+## Memory and force-stop boundary (Verified)
+
+```text
+dumpsys meminfo 22369 (engine process): TOTAL PSS 199870 KB, TOTAL RSS 297112 KB
+dumpsys meminfo 21013 (UI process):     TOTAL PSS 264646 KB, TOTAL RSS 395508 KB
+am force-stop origin.dbg -> no origin.dbg processes; services 0; notification removed
+```
+
+Engine process baseline PSS is high (~195 MiB) because the probe inherits the full application
+initialization; it is not a measurement of a lean engine-only process. The two-process split adds
+roughly the engine process cost on top of the UI process (~450 MiB total PSS here, including
+shared pages counted per-process). `force-stop` stops both processes and removes the notification
+and is not survived (expected, not a kill-immunity claim).
+
+## Limitations
+
+- Probe only; production `TermuxService` remains in the default process.
+- No 30-minute screen-off survival soak in this run (R-14).
+- Shared pages inflate per-process PSS; compare a single-process baseline before freezing the
+  module split.

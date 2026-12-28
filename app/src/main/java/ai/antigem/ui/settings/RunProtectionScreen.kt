@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Security
@@ -255,6 +256,24 @@ internal fun RunProtectionScreen(cardBg: Color, cardBorder: BorderStroke) {
                             statusColor = AppColors.textSecondary,
                             actionLabel = L.common.open,
                             onAction = { launchOrWarn { RunProtection.openAutostart(context) } }
+                        )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                    SearchableSetting(
+                        SettingsSection.RUN_PROTECTION,
+                        L.settings.runProtection.lockRecents,
+                        hint = L.settings.runProtection.lockRecentsHint,
+                        keywords = "lock recents recent tasks whitelist originos vivo iqoo"
+                    ) {
+                        ProtectionRow(
+                            icon = Icons.Outlined.Lock,
+                            tint = GeminiBlue,
+                            title = L.settings.runProtection.lockRecents,
+                            subtitle = L.settings.runProtection.lockRecentsHint,
+                            status = L.settings.runProtection.originOsSetting,
+                            statusColor = AppColors.textSecondary,
+                            actionLabel = null,
+                            onAction = null
                         )
                     }
                 }

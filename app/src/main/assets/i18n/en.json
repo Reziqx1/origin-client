@@ -11492,6 +11492,8 @@
     "settings.runProtection.highPowerHint": "Open OriginOS background power control and allow Origin Client",
     "settings.runProtection.autostart": "Autostart",
     "settings.runProtection.autostartHint": "OriginOS has no public autostart entry; open app info and allow background startup there if shown",
+    "settings.runProtection.lockRecents": "Lock in recents",
+    "settings.runProtection.lockRecentsHint": "Open recents (swipe up and hold), then pull the Origin Client card down to lock it against one-tap cleanup",
     "settings.runProtection.appInfo": "App info",
     "settings.runProtection.appInfoHint": "Permissions, autostart and notification settings for Origin Client",
     "settings.runProtection.originOsSetting": "Opens in OriginOS",
