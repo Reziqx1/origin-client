@@ -99,3 +99,31 @@ Verified at targetSdk 37 under `u:r:untrusted_app:s0`:
 - Implication: an in-process loader can map guest ELF segments from app data with PROT_EXEC
   without execve (Aharou-style loader path is viable); actual ELF loading/execution is still
   to be implemented and tested.
+
+## Glibc loader packaged as jniLib (Verified, commit `6ddda18`)
+
+Build commit `6ddda18`, CI run `52281361138` (green); APK SHA-256
+`eda55ef6927def8f47c99a02c3ba0085680ca8f6317fbdf5e0b31c8818831434`; installed with
+`adb install -r` over the previous cached-key APK. Debug Gradle task extracts
+`glibc/lib/ld-linux-aarch64.so.1` from `glibc-min-arm64.tar.xz` and packs it as
+`lib/arm64-v8a/libglibc_ld.so` (debug-only legacy packaging). Glibc libs were copied to
+`/data/user/0/origin.dbg/files/glibc/lib` as app data. Probe launched on virtual display 12:
+
+```text
+glibcLoader=/data/app/~~.../lib/arm64/libglibc_ld.so exists=true canExecute=true
+--- GLIBC_LOADER_VERSION ---
+exit=0
+ld.so (GNU libc for Android/com.termux) stable release version 2.44-0.
+--- GLIBC_APP_DATA_TARGET ---
+exit=0
+GNU C Library (GNU libc for Android/com.termux) stable release version 2.44-0.
+Compiled by GNU CC version 16.1.0.
+```
+
+Verified at targetSdk 37 under `untrusted_app`: the glibc loader executed from
+`nativeLibraryDir` runs, and it successfully loads and runs a glibc ELF (`libc.so.6`) stored in
+app data even though direct `execve` of app-data ELF fails. This validates the loader
+strategy: package only the loader as a native lib (legacy packaging), keep glibc libs and
+CLI binaries in app data, and invoke them through the loader. Shell/bootstrap binaries and
+scripts still need a PATH/exec bridge or PRoot-style loader; release variant packaging still
+needs the same `useLegacyPackaging` setting.

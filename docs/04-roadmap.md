@@ -43,7 +43,9 @@ Milestones are gates, not dates. Each one ends with something testable on the iQ
 
 - Debug keystore cache Verified across runs `52275451428` -> `52276061307` -> `52277375078` (same cached key); `adb install -r` succeeded from the `d56c4e7` APK to the `3e2d282` APK without uninstall.
 
-**Still pending for M1 exit:** confirm hardware target identity (ADB serial is `emulator-5554` while props report I2221 hardware values) and repeat exit checks on the target iQOO; 30-minute FGS/background survival probe under OriginOS kill pressure (R-07/R-14); production PRoot loader implementation and lean `:engine` split; OD-01/OD-04/OD-08 decisions; release signing/build.
+- R-19 glibc loader probe Verified (`6ddda18`): packaged `ld-linux-aarch64.so.1` as debug jniLib executes from `nativeLibraryDir` and loads/runs app-data `libc.so.6` (GNU libc 2.44-0, exit 0), while direct app-data `execve` still fails EACCES. Evidence appended in `research/raw/origin-client/2026-12-28-r19-native-probe.txt`.
+
+**Still pending for M1 exit:** confirm hardware target identity (ADB serial is `emulator-5554` while props report I2221 hardware values) and repeat exit checks on the target iQOO; 30-minute FGS/background survival probe under OriginOS kill pressure (R-07/R-14); production Linux runtime migration to the verified loader strategy (including shell/bootstrap exec bridge, release `useLegacyPackaging`) and lean `:engine` split; OD-01/OD-04/OD-08 decisions; release signing/build.
 
 **Exit:** signed debug APK builds in CI; installs and launches on iQOO I2221; baseline tests pass; PRoot/modern-targetSdk result documented; engine split go/no-go.
 
