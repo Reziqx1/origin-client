@@ -1151,7 +1151,7 @@ val buildR19Probe = tasks.register<Exec>("buildR19Probe") {
         "-o", File(outDir, "$abi/libR19Probe.so").absolutePath, source.asFile.absolutePath
     )
 }
-android.sourceSets.getByName("debug").jniLibs.srcDir(r19ProbeJniLibsDir)
+android.sourceSets.getByName("debug").jniLibs.srcDir(r19ProbeJniLibsDir.get().asFile)
 tasks.matching {
     it.name.contains("Debug") && (it.name.contains("JniLib") || it.name.contains("NativeLib"))
 }.configureEach { dependsOn(buildR19Probe) }
