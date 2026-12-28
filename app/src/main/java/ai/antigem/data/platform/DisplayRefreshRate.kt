@@ -7,7 +7,6 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.Display
-import android.view.WindowManager
 
 /**
  * Keeps the app's requested frame rate at the active display mode's refresh rate (144/120/90/60 Hz).
@@ -47,14 +46,10 @@ class DisplayRefreshRate(private val activity: Activity) : DisplayManager.Displa
         val display = currentDisplay() ?: return
         val rate = (display.mode?.refreshRate ?: display.refreshRate)
             .takeIf { it > 0f && it.isFinite() } ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            activity.window.setFrameRate(rate, WindowManager.LayoutParams.FRAME_RATE_COMPATIBILITY_DEFAULT)
-        } else {
-            val attrs = activity.window.attributes
-            if (attrs.preferredRefreshRate != rate) {
-                attrs.preferredRefreshRate = rate
-                activity.window.attributes = attrs
-            }
+        val attrs = activity.window.attributes
+        if (attrs.preferredRefreshRate != rate) {
+            attrs.preferredRefreshRate = rate
+            activity.window.attributes = attrs
         }
         Log.d("OriginFrameRate", "matched display rate=${"%.2f".format(rate)}Hz mode=${display.mode?.modeId}")
     }
