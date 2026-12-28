@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Debug builds (origin.dbg) have no sharedUserId (ADR-002). -->
+<!-- Debug-only R-15 engine-process spike; not merged into release builds. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    tools:remove="android:sharedUserId" />
+    tools:remove="android:sharedUserId">
+    <application>
+        <activity
+            android:name=".debug.EngineProbeActivity"
+            android:exported="true"
+            android:label="Engine probe" />
+        <service
+            android:name=".debug.EngineProbeService"
+            android:exported="false"
+            android:process=":engine"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Debug probe for dedicated engine process survival" />
+        </service>
+    </application>
+</manifest>
