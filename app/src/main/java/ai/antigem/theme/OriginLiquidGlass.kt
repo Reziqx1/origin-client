@@ -87,7 +87,7 @@ fun Modifier.originLiquidGlass(
     val white = Color.White
     val alpha = when (tier) {
         OriginGlassTier.HIGH -> if (dark) 0.58f else 0.66f
-        OriginGlassTier.BALANCED -> if (dark) 0.72f else 0.78f
+        OriginGlassTier.BALANCED -> if (dark) 0.90f else 0.92f
         OriginGlassTier.SOLID -> 0.94f
     }
     val bottomAlpha = (alpha + 0.06f).coerceAtMost(0.98f)
