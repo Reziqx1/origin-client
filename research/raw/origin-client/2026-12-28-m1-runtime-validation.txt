@@ -1,0 +1,110 @@
+# M1 runtime validation — 2026-12-28
+
+Device: ADB target `emulator-5554`; properties report iQOO I2221, Android 17/SDK 37, OriginOS 7
+(`ro.build.display.id=PD2352CF_EX_A_17.2.10.3.W30`, `ro.vivo.os.version=17.0`,
+fingerprint `iQOO/I2221i/I2221:17/CP2A.260605.016_V000L1/261208173047:user/release-keys`).
+Physical hardware identity remains unconfirmed.
+
+## Installed build
+
+- Verified: CI run `52146544139` on commit `f3f93d9` (success); downloaded artifact
+  `originClient-debug.apk` SHA-256 `1eeb1270601b1a9dd0e2f6e368f271bf663aafa691d44d136f734d9373b8b774`.
+- Verified: device installed `base.apk` SHA-256
+  `1eeb1270601b1a9dd0e2f6e368f271bf663aafa691d44d136f734d9373b8b774`.
+- `dumpsys package origin.dbg`: versionCode=169 minSdk=24 targetSdk=37, versionName=2.0.9,
+  lastUpdateTime=2026-12-27 23:24:05.
+- Verified: CI run `52148134148` on commit `99a946b` (success); artifact SHA-256
+  `a78ed05859d58bdd9fec5ba3f6fc8375d7c48d1151a1f7b17f5c81abb8334945`.
+- Verified: installing that artifact with `adb install -r -t` failed with
+  `INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package origin.dbg signatures do not match newer version`.
+  CI debug builds currently generate a fresh debug signing key per run, so debug upgrades need uninstall.
+  The device checks below ran on the `f3f93d9` APK; `99a946b` differs only in the non-target notice string,
+  vendor-section gating, docs and CI manifest gate.
+
+## Onboarding permissions (Verified, `f3f93d9` APK)
+
+- Fresh onboarding STEP 1 listed Notifications, Local network
+  ("Find PCs and reach devices on your Wi-Fi (Android 17)"), Files, Microphone.
+- Tapping Local network `Allow` opened `com.google.android.permissioncontroller` NEARBY_DEVICES dialog.
+  - `Don't allow` -> `origin.dbg` `ACCESS_LOCAL_NETWORK: granted=false` (result=6).
+  - `Allow` -> `granted=true` (result=4); row showed Allowed.
+- After onboarding and permission actions:
+  - `POST_NOTIFICATIONS: granted=true`
+  - `ACCESS_LOCAL_NETWORK: granted=true`
+  - `READ_EXTERNAL_STORAGE: granted=false`
+  - `cmd appops get origin.dbg MANAGE_EXTERNAL_STORAGE` -> `Uid mode: MANAGE_EXTERNAL_STORAGE: allow`
+  - Files row showed Allowed because all-files access (`Environment.isExternalStorageManager`) is allowed,
+    not because `READ_EXTERNAL_STORAGE` was granted.
+
+## Run protection page (Verified, `f3f93d9` APK)
+
+- Settings -> Run protection opened with title "Run protection", subtitle
+  "Keep OriginOS from stopping background runs", summary, and "2 of 3 ready" initially
+  (Notifications Allowed, Battery optimization Optimized, Local network Allowed).
+- Battery optimization row `Allow` launched the system dialog
+  "Allow the app to always run in the background?" (`com.android.settings`, `Set now` / `Cancel`).
+  Tapping `Set now` opened `com.iqoo.powersaving` app-specific Background power control for
+  "Origin Client Dev" with `Allow background power usage` toggle. Enabling it and returning showed
+  Battery optimization `Unrestricted` and "3 of 3 ready".
+- `dumpsys deviceidle whitelist | grep origin.dbg` -> `user,origin.dbg,10320`.
+- Background power row `Open` resolved to `com.iqoo.powersaving` exported action
+  `com.iqoo.powersaving.battery.high.power.jump`; UI showed "Background power control" list.
+- Autostart row `Open` fell back to `com.android.settings` app details for "Origin Client Dev"
+  (non-exported vivo autostart entries were not launched).
+- App info row `Open` opened `com.android.settings` app details: label "Origin Client Dev",
+  "Version 2.0.9", Force stop/Uninstall, Storage 241 MB, Battery usage, Permissions
+  ("Nearby devices and Notifications"), etc.
+- Target profile detected: no debug/target notice was shown.
+
+## Foreground service and notification (Verified, `f3f93d9` APK)
+
+```text
+ServiceRecord{ec3ab9d u0 origin.dbg/.app.TermuxService}
+isForeground=true foregroundId=1337 types=0x40000000
+foregroundNoti=Notification(channel=antigem_termux_service_channel flags=ONGOING_EVENT|NO_CLEAR|FOREGROUND_SERVICE ...)
+NotificationRecord(... pkg=origin.dbg ... id=1337 ... channel=antigem_termux_service_channel ...)
+android.title=String (Origin Client Dev)
+android.text=String (0 sessions)
+```
+
+`types=0x40000000` is `FOREGROUND_SERVICE_TYPE_SPECIAL_USE`.
+
+## Android 17 local-network enforcement probe (Verified, 2026-12-28)
+
+Method: `adb shell run-as origin.dbg` runs a `toybox nc -w 2` TCP connect as uid 10320
+(`run-as origin.dbg id` -> `uid=10320(u0_a320)`). Listener: device shell `toybox nc -L -p 18080`
+bound to all interfaces. Target device wlan0 address `192.168.1.189/24`; LAN gateway `192.168.1.1`.
+
+Permission granted (`ACCESS_LOCAL_NETWORK: granted=true`):
+
+```text
+echo hi | run-as origin.dbg toybox nc -w 2 127.0.0.1 18080       -> rc=0
+echo hi | run-as origin.dbg toybox nc -w 2 192.168.1.189 18080   -> rc=0 (device's own wlan address)
+192.168.1.1:80    -> rc=0 in ~81 ms
+192.168.1.1:443   -> rc=0 in ~107 ms
+192.168.1.1:22    -> rc=1 "Connection refused" in ~95 ms
+192.168.1.246:80/443/22/8080 -> rc=1 "Connection refused" in ~72-93 ms
+```
+
+Permission revoked (`pm revoke origin.dbg android.permission.ACCESS_LOCAL_NETWORK`, then
+`ACCESS_LOCAL_NETWORK: granted=false`):
+
+```text
+192.168.1.1:80/443/22             -> rc=1 "nc: Timeout" ~2052-2071 ms
+192.168.1.246:80/443/22/8080      -> rc=1 "nc: Timeout" ~2056-2132 ms
+127.0.0.1:18080                   -> rc=0
+192.168.1.189:18080 (own wlan IP) -> rc=0
+```
+
+Closed-port control: `127.0.0.1:18099` returns `Connection refused` rc=1 in under a second.
+So revocation blocked only remote LAN peers (dropped to timeout), while same-device loopback and
+the device's own wlan address still connected. The fetched Android 17 docs do not state this
+same-device behavior; it is recorded as observed device behavior. The app's Connect to PC flow with permission granted
+started discovery and showed "Looking for PCs on this Wi-Fi..." (no LAN PC advertised in the probe).
+
+## Notes
+
+- No `FATAL EXCEPTION` from `origin.dbg` during these probes; the only crash found in logcat was
+  `com.vivo.gamecube:assistantui` (unrelated).
+- Permissions restored after probe: `ACCESS_LOCAL_NETWORK: granted=true`.
+- `origin.dbg` Connect to PC remained enabled in local app data after the probe.
