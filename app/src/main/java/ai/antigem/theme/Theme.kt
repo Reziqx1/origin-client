@@ -10,8 +10,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import android.app.UiModeManager
@@ -27,6 +30,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
+
+/** OriginOS-style rounded rhythm for default Material components. */
+private val OriginShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(32.dp)
+)
 
 @Composable
 fun isAppInDarkTheme(): Boolean = LocalIsDarkTheme.current
@@ -143,6 +155,7 @@ fun GeminiTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = typography,
+            shapes = OriginShapes,
             content = content
         )
     }

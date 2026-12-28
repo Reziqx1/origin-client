@@ -18,9 +18,13 @@ class DisplayRefreshRate(private val activity: Activity) : DisplayManager.Displa
     private var started = false
 
     fun start() {
-        if (started || displayManager == null) return
+        if (started || displayManager == null) {
+            Log.i("OriginFrameRate", "start skipped started=$started displayManager=${displayManager != null}")
+            return
+        }
         displayManager.registerDisplayListener(this, handler)
         started = true
+        Log.i("OriginFrameRate", "listening on display=${currentDisplay()?.displayId}")
         apply()
     }
 
@@ -39,8 +43,9 @@ class DisplayRefreshRate(private val activity: Activity) : DisplayManager.Displa
 
     @Suppress("DEPRECATION")
     private fun currentDisplay(): Display? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) activity.display
-        else activity.windowManager.defaultDisplay
+        activity.window?.decorView?.display
+            ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) activity.display
+            else activity.windowManager.defaultDisplay
 
     private fun apply() {
         val display = currentDisplay() ?: return
@@ -51,6 +56,6 @@ class DisplayRefreshRate(private val activity: Activity) : DisplayManager.Displa
             attrs.preferredRefreshRate = rate
             activity.window.attributes = attrs
         }
-        Log.d("OriginFrameRate", "matched display rate=${"%.2f".format(rate)}Hz mode=${display.mode?.modeId}")
+        Log.i("OriginFrameRate", "matched rate=${"%.2f".format(rate)}Hz mode=${display.mode?.modeId} display=${display.displayId}")
     }
 }

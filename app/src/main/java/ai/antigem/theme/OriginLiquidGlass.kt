@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 
@@ -64,6 +65,7 @@ fun Modifier.originLiquidGlass(
     shape: Shape = RoundedCornerShape(24.dp),
     tint: Color = MaterialTheme.colorScheme.surface,
     tier: OriginGlassTier = rememberOriginGlassTier(),
+    shadowElevation: Dp = 8.dp,
 ): Modifier {
     val dark = isAppInDarkTheme()
     val primary = MaterialTheme.colorScheme.primary
@@ -115,8 +117,8 @@ fun Modifier.originLiquidGlass(
             if (warm != null) drawRect(warm)
         }
     }
-    return this
-        .shadow(if (dark) 10.dp else 8.dp, shape, clip = false)
+    val elevated = if (shadowElevation > 0.dp) shadow(shadowElevation + if (dark) 2.dp else 0.dp, shape, clip = false) else this
+    return elevated
         .clip(shape)
         .background(Brush.verticalGradient(listOf(tint.copy(alpha = alpha), bottom)), shape)
         .then(refraction)

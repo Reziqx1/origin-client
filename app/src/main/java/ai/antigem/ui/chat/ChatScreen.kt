@@ -2193,7 +2193,13 @@ fun ChatScreen(
                 TopAppBar(
                     // shorter than Material's 64dp: one line of title and the small project pill need less
                     expandedHeight = 52.dp,
-                    modifier = Modifier.drawWithContent {
+                    modifier = Modifier
+                        .originLiquidGlass(
+                            shape = androidx.compose.ui.graphics.RectangleShape,
+                            tint = MaterialTheme.colorScheme.surface,
+                            shadowElevation = 0.dp
+                        )
+                        .drawWithContent {
                         drawContent()
                         if (topBarLineAlpha > 0f) {
                             drawLine(
@@ -2580,8 +2586,8 @@ fun ChatScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        // see-through over the theme's wallpaper (TEST, see ThemeExtras)
-                        containerColor = ai.antigem.theme.chatPartBackground()
+                        // glass chrome over the chat list
+                        containerColor = Color.Transparent
                     )
                 )
             },

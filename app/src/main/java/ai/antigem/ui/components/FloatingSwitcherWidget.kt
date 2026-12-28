@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import ai.antigem.AppViewMode
 import ai.antigem.theme.ClaudeTerracotta
+import ai.antigem.theme.originLiquidGlass
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -636,17 +637,14 @@ fun FloatingSwitcherWidget(
                         ) {
                             Surface(
                                 shape = edgeShape,
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(
-                                    1.2.dp,
-                                    if (positionLocked) ClaudeTerracotta.copy(alpha = 0.65f)
-                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
-                                ),
-                                shadowElevation = 6.dp,
+                                color = Color.Transparent,
+                                border = null,
+                                shadowElevation = 0.dp,
                                 modifier = Modifier
                                     .a11yMinTouchTarget(talkBackOn, a11yTarget)
                                     .width(24.dp * hs)
                                     .height(48.dp * hs)
+                                    .originLiquidGlass(edgeShape, MaterialTheme.colorScheme.surface, shadowElevation = 6.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -716,9 +714,12 @@ fun FloatingSwitcherWidget(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(24.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
-                                shadowElevation = 8.dp
+                                color = Color.Transparent,
+                                border = null,
+                                shadowElevation = 0.dp,
+                                modifier = Modifier.originLiquidGlass(
+                                    RoundedCornerShape(24.dp), MaterialTheme.colorScheme.surface
+                                )
                             ) {
                                 if (isVertical) {
                                     Column(
@@ -778,9 +779,12 @@ fun FloatingSwitcherWidget(
                     // second, smaller circle behind the arrow
                     Surface(
                         shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
-                        shadowElevation = 8.dp
+                        color = Color.Transparent,
+                        border = null,
+                        shadowElevation = 0.dp,
+                        modifier = Modifier.originLiquidGlass(
+                            RoundedCornerShape(24.dp), MaterialTheme.colorScheme.surface
+                        )
                     ) {
                         if (!isExpanded) {
                             // Collapsed Compact Pill with the chosen icon (by default not an arrow, so it can't be mistaken for
