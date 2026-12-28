@@ -60,6 +60,22 @@ public class R19ProbeActivity extends Activity {
         }
         runCommand(sb, "SYSTEM_SH_EXEC", "/system/bin/sh", "-c", "echo SYSTEM_SH_OK; id -u");
 
+        File loader = new File(getApplicationInfo().nativeLibraryDir, "libglibc_ld.so");
+        sb.append("glibcLoader=").append(loader.getAbsolutePath())
+                .append(" exists=").append(loader.exists())
+                .append(" canExecute=").append(loader.canExecute()).append('\n');
+        if (loader.exists()) {
+            runCommand(sb, "GLIBC_LOADER_VERSION", loader.getAbsolutePath(), "--version");
+            File glibcLib = new File(filesDir, "glibc/lib");
+            File glibcTarget = new File(glibcLib, "libc.so.6");
+            if (glibcTarget.exists()) {
+                runCommand(sb, "GLIBC_APP_DATA_TARGET", loader.getAbsolutePath(),
+                        "--library-path", glibcLib.getAbsolutePath(), glibcTarget.getAbsolutePath());
+            } else {
+                sb.append("GLIBC_APP_DATA_TARGET=missing ").append(glibcTarget.getAbsolutePath()).append('\n');
+            }
+        }
+
         String result = sb.toString();
         try (FileOutputStream out = new FileOutputStream(new File(filesDir, "r19_probe_result.txt"))) {
             out.write(result.getBytes(StandardCharsets.UTF_8));

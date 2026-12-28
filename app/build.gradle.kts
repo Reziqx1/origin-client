@@ -1142,13 +1142,25 @@ val buildR19Probe = tasks.register<Exec>("buildR19Probe") {
         .firstOrNull { it.exists() }
         ?: throw GradleException("R-19 probe needs the Android NDK: install one in $sdkDir/ndk or set ANDROID_NDK_HOME")
     val source = layout.projectDirectory.file("src/debug/cpp/r19_probe.c")
+    val glibcAsset = layout.projectDirectory.file(
+        "src/abi/${if (isX86) "x86_64" else "arm64"}/assets/glibc-min-${if (isX86) "x86_64" else "arm64"}.tar.xz"
+    )
+    val loader = if (isX86) "ld-linux-x86-64.so.2" else "ld-linux-aarch64.so.1"
     val outDir = r19ProbeJniLibsDir.get().asFile
     inputs.file(source)
+    inputs.file(glibcAsset)
     outputs.dir(outDir)
-    doFirst { File(outDir, abi).mkdirs() }
     commandLine(
-        clang.absolutePath, "-O2", "-fPIE", "-pie", "-Wl,-z,max-page-size=16384",
-        "-o", File(outDir, "$abi/libR19Probe.so").absolutePath, source.asFile.absolutePath
+        "sh", "-c",
+        """
+        set -e
+        mkdir -p '${File(outDir, abi).absolutePath}'
+        '${clang.absolutePath}' -O2 -fPIE -pie -Wl,-z,max-page-size=16384 -o '${File(outDir, "$abi/libR19Probe.so").absolutePath}' '${source.asFile.absolutePath}'
+        rm -rf '${File(outDir, "$abi/r19-glibc-tmp").absolutePath}'
+        tar -xJf '${glibcAsset.asFile.absolutePath}' -C '${File(outDir, abi).absolutePath}' --transform 's|^glibc/lib/|r19-glibc-tmp/|' 'glibc/lib/$loader'
+        mv '${File(outDir, "$abi/r19-glibc-tmp/$loader").absolutePath}' '${File(outDir, "$abi/libglibc_ld.so").absolutePath}'
+        rmdir '${File(outDir, "$abi/r19-glibc-tmp").absolutePath}'
+        """.trimIndent()
     )
 }
 android.sourceSets.getByName("debug").jniLibs.srcDir(r19ProbeJniLibsDir.get().asFile)
