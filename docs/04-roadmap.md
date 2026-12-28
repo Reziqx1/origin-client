@@ -41,7 +41,9 @@ Milestones are gates, not dates. Each one ends with something testable on the iQ
 - R-19 probe Verified on device 2026-12-28 (`3dcd360`, `d56c4e7` debug probes): targetSdk 37 app-data `execve` fails EACCES; PIE in `nativeLibraryDir` (debug `useLegacyPackaging=true`) executes; file IO, PTY with child `/system/bin/sh` work; anonymous RW->RX `mprotect` executes; file-backed `mmap(PROT_EXEC)` from app data succeeds. Evidence `research/raw/origin-client/2026-12-28-r19-native-probe.txt`. Debug keystore cache verified restoring across runs after initial bootstrap.
 - Run protection added Reported lock-in-recents guidance (pull app card down in recents; no public settings intent); on-device lock check pending.
 
-**Still pending for M1 exit:** confirm hardware target identity (ADB serial is `emulator-5554` while props report I2221 hardware values) and repeat exit checks on the target iQOO; 30-minute FGS/background survival probe under OriginOS kill pressure (R-07/R-14); production PRoot loader implementation and lean `:engine` split; verify `install -r` upgrade across consecutive cached-keystore CI runs; OD-01/OD-04/OD-08 decisions; release signing/build.
+- Debug keystore cache Verified across runs `52275451428` -> `52276061307` -> `52277375078` (same cached key); `adb install -r` succeeded from the `d56c4e7` APK to the `3e2d282` APK without uninstall.
+
+**Still pending for M1 exit:** confirm hardware target identity (ADB serial is `emulator-5554` while props report I2221 hardware values) and repeat exit checks on the target iQOO; 30-minute FGS/background survival probe under OriginOS kill pressure (R-07/R-14); production PRoot loader implementation and lean `:engine` split; OD-01/OD-04/OD-08 decisions; release signing/build.
 
 **Exit:** signed debug APK builds in CI; installs and launches on iQOO I2221; baseline tests pass; PRoot/modern-targetSdk result documented; engine split go/no-go.
 
