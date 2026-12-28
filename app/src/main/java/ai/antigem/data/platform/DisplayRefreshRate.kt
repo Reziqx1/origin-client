@@ -35,11 +35,16 @@ class DisplayRefreshRate(private val activity: Activity) : DisplayManager.Displa
     override fun onDisplayRemoved(displayId: Int) = Unit
 
     override fun onDisplayChanged(displayId: Int) {
-        if (displayId == Display.DEFAULT_DISPLAY) apply()
+        if (displayId == currentDisplay()?.displayId) apply()
     }
 
+    @Suppress("DEPRECATION")
+    private fun currentDisplay(): Display? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) activity.display
+        else activity.windowManager.defaultDisplay
+
     private fun apply() {
-        val display = displayManager?.getDisplay(Display.DEFAULT_DISPLAY) ?: return
+        val display = currentDisplay() ?: return
         val rate = (display.mode?.refreshRate ?: display.refreshRate)
             .takeIf { it > 0f && it.isFinite() } ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
