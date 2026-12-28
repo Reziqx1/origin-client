@@ -66,7 +66,36 @@ Verified:
 - Earlier ad-hoc checks: executing a copy in `/data/local/tmp` or the bundled glibc loader from
   app data also failed with Permission denied (run-as and terminal untrusted_app contexts).
 
-## Pending in this probe
+## Extended mmap probe (Verified, commit `d56c4e7`)
 
-The extended probe (commit `d56c4e7`) adds anonymous RW->RX `mmap`/call and file-backed
-`mmap(PROT_EXEC)` on an app-data ELF test. Results to be appended.
+Build commit `d56c4e7`, CI run `52275451428` (green); APK SHA-256
+`e4b1810d53e13b5fdfd8f0d2bc2aabbecb6a109c21a327f966600ad36e98da38`. Run restored the
+cached debug keystore (`Cache restored from key: android-debug-keystore-v1`, same key as
+run `52271838405`), but installing with `-r` over the `3dcd360` APK still failed
+(`INSTALL_FAILED_UPDATE_INCOMPATIBLE`) because `3dcd360` had used a fresh key; a clean
+uninstall/install succeeded. R19ProbeActivity was launched on the secondary virtual display
+(`am start --display 12`, display "AntiGem virtual screen" 1260x2800), primary display 0
+stayed on `ai.antigem/.MainActivity`.
+
+```text
+UID=10324 EUID=10324 PID=20762
+FILE_IO_WRITE=15 READ=15 CONTENT=R19_FILE_IO_OK
+PTY_PTN=2 PTY_READ=21 PTY_OUTPUT=PTY_CHILD_OK
+PTY_CHILD_EXIT=0
+MMAP_ANON_RW=ok MPROTECT_RX_RC=0 errno=5 (I/O error) CALL_RESULT=123
+MMAP_FILE_EXEC path=/data/user/0/origin.dbg/files/r19_copy size=9952 result=ok errno=0 (Success)
+--- APP_DATA_EXEC ---
+error=java.io.IOException: Cannot run program "/data/user/0/origin.dbg/files/r19_copy": error=13, Permission denied
+```
+
+(`errno=5` in the anon line is a stale errno printed unconditionally; `MPROTECT_RX_RC=0`
+and `CALL_RESULT=123` prove the RW->RX transition and that the mapped code executed:
+aarch64 stub `mov w0, #123; ret`.)
+
+Verified at targetSdk 37 under `u:r:untrusted_app:s0`:
+- `mmap` anonymous RW, `mprotect` RX succeeds and code executes (`CALL_RESULT=123`).
+- File-backed `mmap(PROT_READ|PROT_EXEC)` of the app-data ELF copy succeeds
+  (`size=9952 result=ok`) even though `execve` of that same file fails `EACCES`.
+- Implication: an in-process loader can map guest ELF segments from app data with PROT_EXEC
+  without execve (Aharou-style loader path is viable); actual ELF loading/execution is still
+  to be implemented and tested.
